@@ -1,11 +1,13 @@
 {
-  "generatedAt": "2026-12-13 11:34 東京 (標準時)",
+  "generatedAt": "2026-12-13 12:47 東京 (標準時)",
   "today": "2026-12-13",
+  "version": "v2",
   "ships": [
     {
       "id": "00307",
       "name": "一之瀬丸",
-      "location": "神奈川県 横浜市 金沢八景洲崎",
+      "area": "金沢八景",
+      "location": "神奈川県横浜市金沢八景洲崎",
       "homeUrl": "https://www.chowari.jp/ship/00307/",
       "catchUrl": "https://www.chowari.jp/ship/00307/catch/",
       "species": [
@@ -118,7 +120,8 @@
     {
       "id": "00296",
       "name": "佐島海楽園",
-      "location": "神奈川県 横須賀市 佐島港",
+      "area": "佐島",
+      "location": "神奈川県横須賀市佐島港",
       "homeUrl": "https://www.chowari.jp/ship/00296/",
       "catchUrl": "https://www.chowari.jp/ship/00296/catch/",
       "species": [
@@ -134,8 +137,8 @@
           "id": "b21cbad6f0b8",
           "label": "アジ",
           "unit": "匹",
-          "positiveDays": 34,
-          "tripDays": 34,
+          "positiveDays": 35,
+          "tripDays": 35,
           "file": "data/payloads/00296-b21cbad6f0b8.json"
         },
         {
@@ -231,7 +234,8 @@
     {
       "id": "00300",
       "name": "弁天屋",
-      "location": "神奈川県 横浜市 金沢八景瀬戸橋",
+      "area": "金沢八景",
+      "location": "神奈川県横浜市金沢八景瀬戸橋",
       "homeUrl": "https://www.chowari.jp/ship/00300/",
       "catchUrl": "https://www.chowari.jp/ship/00300/catch/",
       "species": [
@@ -320,7 +324,8 @@
     {
       "id": "00703",
       "name": "忠彦丸",
-      "location": "神奈川県 横浜市 金沢漁港",
+      "area": "金沢八景",
+      "location": "神奈川県横浜市金沢漁港",
       "homeUrl": "https://www.chowari.jp/ship/00703/",
       "catchUrl": "https://www.chowari.jp/ship/00703/catch/",
       "species": [
@@ -353,7 +358,8 @@
     {
       "id": "01580",
       "name": "村本海事",
-      "location": "神奈川県 横浜市 金沢八景乙舳",
+      "area": "金沢八景",
+      "location": "神奈川県横浜市金沢八景乙舳",
       "homeUrl": "https://www.chowari.jp/ship/01580/",
       "catchUrl": "https://www.chowari.jp/ship/01580/catch/",
       "species": [
@@ -374,12 +380,12 @@
           "file": "data/payloads/01580-a8f77cbcadf0.json"
         },
         {
-          "id": "fdcf45ec7094",
-          "label": "タコ",
+          "id": "5076cc77d4c5",
+          "label": "マダコ",
           "unit": "匹",
           "positiveDays": 15,
           "tripDays": 15,
-          "file": "data/payloads/01580-fdcf45ec7094.json"
+          "file": "data/payloads/01580-5076cc77d4c5.json"
         },
         {
           "id": "0df0bbc76b6b",
@@ -410,7 +416,8 @@
     {
       "id": "00297",
       "name": "池田丸",
-      "location": "神奈川県 鎌倉市 腰越漁港",
+      "area": "腰越",
+      "location": "神奈川県鎌倉市腰越漁港",
       "homeUrl": "https://www.chowari.jp/ship/00297/",
       "catchUrl": "https://www.chowari.jp/ship/00297/catch/",
       "species": [
@@ -539,7 +546,8 @@
     {
       "id": "00836",
       "name": "米元釣船店",
-      "location": "神奈川県 横浜市 金沢八景平潟",
+      "area": "金沢八景",
+      "location": "神奈川県横浜市金沢八景平潟",
       "homeUrl": "https://www.chowari.jp/ship/00836/",
       "catchUrl": "https://www.chowari.jp/ship/00836/catch/",
       "species": [
@@ -588,7 +596,8 @@
     {
       "id": "00007",
       "name": "荒川屋",
-      "location": "神奈川県 横浜市 金沢八景平潟",
+      "area": "金沢八景",
+      "location": "神奈川県横浜市金沢八景平潟",
       "homeUrl": "https://www.chowari.jp/ship/00007/",
       "catchUrl": "https://www.chowari.jp/ship/00007/catch/",
       "species": [
@@ -629,6 +638,7 @@
     {
       "id": "maneimaru",
       "name": "萬栄丸",
+      "area": "館山",
       "location": "千葉県館山市洲崎栄ノ浦港",
       "homeUrl": "https://www.maneimaru.jp/",
       "catchUrl": "https://www.maneimaru.jp/",
@@ -646,7 +656,8 @@
     {
       "id": "00834",
       "name": "野毛屋釣船店",
-      "location": "神奈川県 横浜市 金沢八景平潟",
+      "area": "金沢八景",
+      "location": "神奈川県横浜市金沢八景平潟",
       "homeUrl": "https://www.chowari.jp/ship/00834/",
       "catchUrl": "https://www.chowari.jp/ship/00834/catch/",
       "species": [
@@ -675,19 +686,20 @@
           "file": "data/payloads/00834-adb20ced91d0.json"
         },
         {
-          "id": "8b6146f8c31b",
-          "label": "マアジ",
+          "id": "577e463ed4aa",
+          "label": "アジ",
           "unit": "匹",
           "positiveDays": 17,
           "tripDays": 17,
-          "file": "data/payloads/00834-8b6146f8c31b.json"
+          "file": "data/payloads/00834-577e463ed4aa.json"
         }
       ]
     },
     {
       "id": "00150",
       "name": "金沢八景 黒川丸",
-      "location": "神奈川県 横浜市 金沢八景平潟",
+      "area": "金沢八景",
+      "location": "神奈川県横浜市金沢八景平潟",
       "homeUrl": "https://www.chowari.jp/ship/00150/",
       "catchUrl": "https://www.chowari.jp/ship/00150/catch/",
       "species": [
@@ -728,7 +740,8 @@
     {
       "id": "00689",
       "name": "青田丸",
-      "location": "神奈川県 横浜市 金沢漁港",
+      "area": "金沢八景",
+      "location": "神奈川県横浜市金沢漁港",
       "homeUrl": "https://www.chowari.jp/ship/00689/",
       "catchUrl": "https://www.chowari.jp/ship/00689/catch/",
       "species": [
@@ -745,17 +758,18 @@
     {
       "id": "ichiroumaru",
       "name": "鴨居一郎丸",
-      "location": "鴨居・大貫・下浦沖",
+      "area": "鴨居",
+      "location": "神奈川県横須賀市鴨居",
       "homeUrl": "https://www.ichiroumaru.jp/",
       "catchUrl": "https://www.ichiroumaru.jp/result/",
       "species": [
         {
-          "id": "e19382dcdfbf",
-          "label": "ふぐ",
+          "id": "f2f87ee50cff",
+          "label": "フグ",
           "unit": "匹",
           "positiveDays": 435,
           "tripDays": 435,
-          "file": "data/payloads/ichiroumaru-e19382dcdfbf.json"
+          "file": "data/payloads/ichiroumaru-f2f87ee50cff.json"
         },
         {
           "id": "ccd11ccd6757",
@@ -777,8 +791,8 @@
           "id": "9a0289261d65",
           "label": "トラフグ",
           "unit": "匹",
-          "positiveDays": 197,
-          "tripDays": 197,
+          "positiveDays": 202,
+          "tripDays": 202,
           "file": "data/payloads/ichiroumaru-9a0289261d65.json"
         },
         {
@@ -788,14 +802,6 @@
           "positiveDays": 126,
           "tripDays": 126,
           "file": "data/payloads/ichiroumaru-1dc2bcc3219d.json"
-        },
-        {
-          "id": "9a826b792f77",
-          "label": "とらふぐ",
-          "unit": "匹",
-          "positiveDays": 5,
-          "tripDays": 5,
-          "file": "data/payloads/ichiroumaru-9a826b792f77.json"
         }
       ]
     }
@@ -805,9 +811,9 @@
       "id": "9c3136e8781b",
       "label": "アジ",
       "unit": "匹",
-      "shipCount": 11,
-      "positiveDays": 749,
-      "tripDays": 749,
+      "shipCount": 12,
+      "positiveDays": 767,
+      "tripDays": 767,
       "file": "data/payloads/aggregate-9c3136e8781b.json"
     },
     {
@@ -833,8 +839,8 @@
       "label": "トラフグ",
       "unit": "匹",
       "shipCount": 6,
-      "positiveDays": 364,
-      "tripDays": 365,
+      "positiveDays": 369,
+      "tripDays": 370,
       "file": "data/payloads/aggregate-c0d09864662f.json"
     },
     {
@@ -865,6 +871,15 @@
       "file": "data/payloads/aggregate-31e65f657986.json"
     },
     {
+      "id": "ee3afc700d33",
+      "label": "フグ",
+      "unit": "匹",
+      "shipCount": 3,
+      "positiveDays": 489,
+      "tripDays": 489,
+      "file": "data/payloads/aggregate-ee3afc700d33.json"
+    },
+    {
       "id": "30b81079a238",
       "label": "イサキ",
       "unit": "匹",
@@ -883,6 +898,15 @@
       "file": "data/payloads/aggregate-fecceed99d43.json"
     },
     {
+      "id": "c6cd0a03fe8b",
+      "label": "マダコ",
+      "unit": "匹",
+      "shipCount": 3,
+      "positiveDays": 44,
+      "tripDays": 44,
+      "file": "data/payloads/aggregate-c6cd0a03fe8b.json"
+    },
+    {
       "id": "fdbad719f522",
       "label": "マゴチ",
       "unit": "匹",
@@ -890,24 +914,6 @@
       "positiveDays": 57,
       "tripDays": 57,
       "file": "data/payloads/aggregate-fdbad719f522.json"
-    },
-    {
-      "id": "ee3afc700d33",
-      "label": "フグ",
-      "unit": "匹",
-      "shipCount": 2,
-      "positiveDays": 54,
-      "tripDays": 54,
-      "file": "data/payloads/aggregate-ee3afc700d33.json"
-    },
-    {
-      "id": "c6cd0a03fe8b",
-      "label": "マダコ",
-      "unit": "匹",
-      "shipCount": 2,
-      "positiveDays": 29,
-      "tripDays": 29,
-      "file": "data/payloads/aggregate-c6cd0a03fe8b.json"
     },
     {
       "id": "294fc52c4b7b",
@@ -926,15 +932,6 @@
       "positiveDays": 11,
       "tripDays": 11,
       "file": "data/payloads/aggregate-cf28bd5c577c.json"
-    },
-    {
-      "id": "f4fdfb513949",
-      "label": "ふぐ",
-      "unit": "匹",
-      "shipCount": 1,
-      "positiveDays": 435,
-      "tripDays": 435,
-      "file": "data/payloads/aggregate-f4fdfb513949.json"
     },
     {
       "id": "249ff8d34fe7",
@@ -982,15 +979,6 @@
       "file": "data/payloads/aggregate-42f636a7d133.json"
     },
     {
-      "id": "b7ef0245626c",
-      "label": "マアジ",
-      "unit": "匹",
-      "shipCount": 1,
-      "positiveDays": 17,
-      "tripDays": 17,
-      "file": "data/payloads/aggregate-b7ef0245626c.json"
-    },
-    {
       "id": "a73abd68853f",
       "label": "サバ",
       "unit": "匹",
@@ -1016,15 +1004,6 @@
       "positiveDays": 15,
       "tripDays": 15,
       "file": "data/payloads/aggregate-ebb85805d1e8.json"
-    },
-    {
-      "id": "6691ccec74cb",
-      "label": "タコ",
-      "unit": "匹",
-      "shipCount": 1,
-      "positiveDays": 15,
-      "tripDays": 15,
-      "file": "data/payloads/aggregate-6691ccec74cb.json"
     },
     {
       "id": "ae21a0eff7d0",

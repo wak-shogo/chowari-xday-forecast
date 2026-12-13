@@ -360,10 +360,19 @@ def fullwidth_to_ascii(text):
     return text.translate(FULLWIDTH_TRANSLATION)
 
 
+SPECIES_ALIASES = {
+    "ふぐ": "フグ",
+    "とらふぐ": "トラフグ",
+    "マアジ": "アジ",
+    "タコ": "マダコ",
+}
+
+
 def normalize_species_name(name):
     name = clean_fragment(name)
     name = re.sub(r"[（(].*?[）)]", "", name)
-    return re.sub(r"\s+", "", name)
+    name = re.sub(r"\s+", "", name)
+    return SPECIES_ALIASES.get(name, name)
 
 
 def measurement_unit_rank(unit):
@@ -2872,7 +2881,7 @@ def write_outputs(catalog, payloads):
         predictions_path.unlink()
 
     for file_name, payload in payloads:
-        (PAYLOAD_DIR / file_name).write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        (PAYLOAD_DIR / file_name).write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
     CATALOG_PATH.write_text(json.dumps(catalog, ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -2946,53 +2955,10 @@ def main():
             }
         )
 
-    print("[train] building contexts and selecting global model...", flush=True)
-    ship_species_contexts, model_space = build_ship_species_contexts(ship_contexts)
-    global_model_config = select_global_model_config(ship_species_contexts, model_space)
-    print(f"[train] selected model: {global_model_config['id']} ({len(ship_species_contexts)} contexts)", flush=True)
-    ship_evaluations, aggregate_evaluations = build_global_evaluations(ship_species_contexts, global_model_config)
-    global_training_rows = [row for context in ship_species_contexts for row in context["modelRows"]]
-    print(f"[train] fitting final global model on {len(global_training_rows)} rows...", flush=True)
-    global_model = fit_global_model(
-        global_training_rows,
-        global_model_config,
-        seed_key=f'global:{global_model_config["id"]}:final',
-        sample_weights=compute_balanced_row_weights(global_training_rows),
-    )
+    import sys
+    import model_v2
 
-    all_catalog_ships = []
-    all_payloads = []
-    for context in ship_contexts:
-        ship_catalog_entry, ship_payloads = build_ship_payloads(
-            context["ship_meta"],
-            context["daily_reports"],
-            ship_species_contexts,
-            today,
-            global_model,
-            ship_evaluations,
-        )
-        if not ship_catalog_entry["species"]:
-            raise RuntimeError(f'No qualifying species were generated for ship {context["ship_meta"]["id"]}.')
-
-        all_catalog_ships.append(ship_catalog_entry)
-        all_payloads.extend(ship_payloads)
-
-    aggregate_catalog_entries, aggregate_payloads = build_aggregate_payloads(
-        ship_species_contexts,
-        today,
-        global_model,
-        aggregate_evaluations,
-    )
-    all_payloads.extend(aggregate_payloads)
-
-    catalog = {
-        "generatedAt": datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z"),
-        "today": today.isoformat(),
-        "ships": sorted(all_catalog_ships, key=lambda item: item["name"]),
-        "aggregateSpecies": aggregate_catalog_entries,
-    }
-    write_outputs(catalog, all_payloads)
-    print(f"[done] wrote {len(all_payloads)} payloads and catalog.json", flush=True)
+    model_v2.run_v2_pipeline(sys.modules[__name__], ship_contexts, today)
 
 
 if __name__ == "__main__":
