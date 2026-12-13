@@ -3,130 +3,111 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>釣果予測ヒートマップ | データアングラー</title>
-    <meta
-      name="description"
-      content="過去2年分の釣果データと海況から、船宿ごと・魚種ごとの海水温×月齢ヒートマップと釣行候補日を即座に表示する釣果予測アプリ。"
-    />
-    <link rel="stylesheet" href="./styles.css?v=20261213-v3" />
+    <title>釣果予測 | データアングラー</title>
+    <link rel="stylesheet" href="./styles.css?v=20261213-v4" />
   </head>
   <body>
     <main class="shell">
-      <header class="hero">
-        <div class="hero-row">
-          <div>
-            <p class="credit">作: データアングラー</p>
-            <h1 id="title">釣果予測ヒートマップ</h1>
-          </div>
-          <a class="x-link" href="https://x.com/data_angler?s=20" target="_blank" rel="noreferrer">X (@data_angler)</a>
-        </div>
-        <div class="meta">
-          <span id="generatedAt">読込中...</span>
-          <span id="summaryMeta"></span>
-        </div>
+      <header class="topbar">
+        <h1 id="title">釣果予測</h1>
+        <a class="x-link" href="https://x.com/data_angler?s=20" target="_blank" rel="noreferrer">X (@data_angler)</a>
       </header>
 
-      <!-- シンプル2分岐 -->
-      <nav class="mode-switch" role="tablist" aria-label="予測モード選択">
+      <nav class="mode-switch" role="tablist" aria-label="予測モード">
         <button class="mode-btn is-active" id="modeShipBtn" type="button" data-mode="ship" role="tab" aria-selected="true">
-          <strong>船宿ごとの予測を見る</strong>
-          <span>船宿固有の傾向モデルで表示</span>
+          船宿ごと
         </button>
         <button class="mode-btn" id="modeSpeciesBtn" type="button" data-mode="species" role="tab" aria-selected="false">
-          <strong>魚種ごとの予測を見る</strong>
-          <span>対象船宿を統合した傾向で表示</span>
+          魚種ごと
         </button>
       </nav>
 
-      <!-- 船宿・魚種セレクタ -->
       <section class="selector-row" id="selectorRow">
-        <label class="select-card" for="shipSelect" id="shipSelectCard">
+        <label class="select-field" for="shipSelect" id="shipSelectCard">
           <span>船宿</span>
           <select id="shipSelect"></select>
         </label>
-        <label class="select-card" for="speciesSelect" id="speciesSelectCard">
+        <label class="select-field" for="speciesSelect" id="speciesSelectCard">
           <span>魚種</span>
           <select id="speciesSelect"></select>
         </label>
       </section>
 
-      <!-- メイン: ヒートマップ -->
-      <section class="map-panel">
-        <div class="panel-head">
-          <span id="mapTitle">海水温 × 月齢 予測ヒートマップ</span>
-          <span id="surfaceMeta" class="muted">読込中...</span>
-        </div>
+      <section class="card map-card">
         <div class="surface-wrap">
-          <canvas id="surfaceMap" width="1200" height="540" aria-label="海水温と月齢の予測ヒートマップ"></canvas>
+          <canvas id="surfaceMap" width="960" height="440" aria-label="海水温と月齢の予測ヒートマップ"></canvas>
           <div class="tooltip" id="surfaceTooltip" hidden></div>
         </div>
-        <div class="map-actions">
-          <span class="map-tip">マップ上をタップ・クリックすると水温と月齢が即反映されます（水色破線＝設定時期の平年水温）</span>
+
+        <div class="result-bar">
+          <div class="date-box">
+            <strong id="matchedDateValue">-</strong>
+            <span id="matchedDateSub">-</span>
+          </div>
+          <div class="metric-box">
+            <span>予測</span>
+            <strong id="simRange">-</strong>
+          </div>
+          <div class="metric-box">
+            <span>Xデー</span>
+            <strong id="simProbability">-</strong>
+          </div>
           <div class="quick-btns">
-            <button type="button" class="mini-btn" id="resetTodayBtn">今日の条件に戻す</button>
-            <button type="button" class="mini-btn" id="snapNormalSeaBtn">平年水温に合わせる</button>
+            <button type="button" class="mini-btn" id="resetTodayBtn">今日</button>
+            <button type="button" class="mini-btn" id="snapNormalSeaBtn">平年水温</button>
           </div>
         </div>
       </section>
 
-      <!-- 該当釣行日 & 予測結果 -->
-      <section class="result-strip">
-        <article class="date-card">
-          <span class="result-label" id="matchedDateLabel">この条件に最も近い釣行候補日</span>
-          <strong class="matched-date" id="matchedDateValue">-</strong>
-          <span class="matched-sub" id="matchedDateSub">-</span>
-        </article>
-        <article class="metric-card">
-          <span class="result-label">予測上限数</span>
-          <strong id="simMax">-</strong>
-        </article>
-        <article class="metric-card">
-          <span class="result-label">予測下限数</span>
-          <strong id="simMin">-</strong>
-        </article>
-        <article class="metric-card">
-          <span class="result-label">Xデー確率</span>
-          <strong id="simProbability">-</strong>
-        </article>
-      </section>
-
-      <!-- スライダー -->
-      <section class="controls-panel">
-        <div class="controls-grid primary-controls">
-          <label class="slider-card" for="yearSlider">
-            <span>年内位相（時期）</span>
-            <strong id="yearValue">-</strong>
+      <section class="card controls-card">
+        <div class="slider-grid">
+          <label class="slider-item" for="yearSlider">
+            <div class="slider-head">
+              <span>時期</span>
+              <strong id="yearValue">-</strong>
+            </div>
             <input id="yearSlider" type="range" />
           </label>
-          <label class="slider-card" for="moonSlider">
-            <span>月齢（潮回り）</span>
-            <strong id="moonValue">-</strong>
+
+          <label class="slider-item" for="moonSlider">
+            <div class="slider-head">
+              <span>月齢</span>
+              <strong id="moonValue">-</strong>
+            </div>
             <input id="moonSlider" type="range" />
           </label>
-          <label class="slider-card" for="seaSlider">
-            <span>海水温</span>
-            <strong id="seaValue">-</strong>
+
+          <label class="slider-item" for="seaSlider">
+            <div class="slider-head">
+              <span>海水温</span>
+              <strong id="seaValue">-</strong>
+            </div>
             <input id="seaSlider" type="range" />
           </label>
-        </div>
-        <div class="controls-grid secondary-controls">
-          <label class="slider-card" for="airSlider">
-            <span>気温</span>
-            <strong id="airValue">-</strong>
+
+          <label class="slider-item" for="airSlider">
+            <div class="slider-head">
+              <span>気温</span>
+              <strong id="airValue">-</strong>
+            </div>
             <input id="airSlider" type="range" />
           </label>
-          <label class="slider-card" for="deltaSlider">
-            <span>水温7日変化（昇温 / 降温）</span>
-            <strong id="deltaValue">-</strong>
+
+          <label class="slider-item slider-full" for="deltaSlider">
+            <div class="slider-head">
+              <span>水温7日変化</span>
+              <strong id="deltaValue">-</strong>
+            </div>
             <input id="deltaSlider" type="range" />
           </label>
         </div>
       </section>
 
-      <footer class="foot">
-        <span>釣割・船宿公式サイト 過去2年釣果データ × Open-Meteo 海況データ</span>
-      </footer>
+      <section class="card ranking-card" id="rankingSection" hidden>
+        <h2 class="ranking-title" id="rankingTitle">実績トップ5船宿</h2>
+        <ol class="ranking-list" id="rankingList"></ol>
+      </section>
     </main>
-    <script src="./script.js?v=20261213-v3" type="module"></script>
+    <script src="./script.js?v=20261213-v4" type="module"></script>
   </body>
 </html>

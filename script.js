@@ -1,4 +1,4 @@
-const APP_VERSION = "20261213-v3";
+const APP_VERSION = "20261213-v4";
 const SYNODIC_MONTH = 29.53058867;
 const YEAR_CYCLE_DAYS = 365.2425;
 const REFERENCE_NEW_MOON = Date.UTC(2000, 0, 6, 18, 14);
@@ -47,7 +47,6 @@ function dayOfYearFromIso(iso) {
 }
 
 function moonAgeForYmd(y, m, d) {
-  // JST 12:00 = UTC 03:00 (matches scripts/generate_data.py)
   const utcMs = Date.UTC(y, m - 1, d, 3, 0, 0);
   const days = (utcMs - REFERENCE_NEW_MOON) / 86400000;
   return ((days % SYNODIC_MONTH) + SYNODIC_MONTH) % SYNODIC_MONTH;
@@ -80,7 +79,7 @@ function tideLabel(moonAge) {
 
 function fmtPct(v) {
   if (v == null || Number.isNaN(v)) return "-";
-  return `${(v * 100).toFixed(1)}%`;
+  return `${(v * 100).toFixed(0)}%`;
 }
 
 function fmtNum(v, unit = "") {
@@ -91,7 +90,6 @@ function fmtNum(v, unit = "") {
 
 function heatColor(ratio) {
   const r = clamp(ratio, 0, 1);
-  // Deep navy -> teal -> warm amber -> coral red
   const stops = [
     [15, 45, 82],
     [14, 116, 144],
@@ -143,7 +141,6 @@ function findClosestCalendarDate(baseYear, targetDoy, targetMoonAge) {
         doy,
         offsetDays: doy - clampedTargetDoy,
         actualMoonAge: age,
-        moonDiff,
       };
     }
   }
@@ -174,7 +171,7 @@ function seasonDefaultsForDayOfYear(payload, dayOfYear) {
   };
 }
 
-/* ==================== v2 Model Inference (Exact Python Parity) ==================== */
+/* ==================== v2 Model Inference ==================== */
 function buildRawVec(airTemp, seaTemp, moonAge, dayOfYear, seaTempDelta7 = 0) {
   const yAng = 2 * Math.PI * ((dayOfYear - 1) / YEAR_CYCLE_DAYS);
   const mAng = 2 * Math.PI * ((((moonAge % SYNODIC_MONTH) + SYNODIC_MONTH) % SYNODIC_MONTH) / SYNODIC_MONTH);
@@ -309,7 +306,7 @@ function predictPayloadV2(raw, payload) {
   return { ...pred, probability: prob };
 }
 
-/* ==================== Sliders & Simulator State ==================== */
+/* ==================== Sliders ==================== */
 function getSimInputs() {
   return {
     dayOfYear: Number($("yearSlider").value),
@@ -359,10 +356,10 @@ function drawSurfaceMap(payload, inputs) {
   const fr = payload.featureRanges;
   const seaMin = fr.seaTemp.min;
   const seaMax = fr.seaTemp.max;
-  const padL = 74;
-  const padR = 96;
-  const padT = 26;
-  const padB = 52;
+  const padL = 86;
+  const padR = 94;
+  const padT = 18;
+  const padB = 46;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
 
@@ -407,8 +404,8 @@ function drawSurfaceMap(payload, inputs) {
     }
   }
 
-  // Colorbar on right
-  const barX = W - padR + 20;
+  // Colorbar
+  const barX = W - padR + 14;
   const barW = 16;
   for (let i = 0; i < plotH; i += 2) {
     const ratio = 1 - i / plotH;
@@ -416,14 +413,14 @@ function drawSurfaceMap(payload, inputs) {
     ctx.fillRect(barX, padT + i, barW, 2.5);
   }
   ctx.fillStyle = "#e2e8f0";
-  ctx.font = "12px sans-serif";
+  ctx.font = "bold 18px sans-serif";
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillText(fmtNum(gMax, payload.species.unit), barX + barW + 8, padT + 8);
+  ctx.fillText(fmtNum(gMax, payload.species.unit), barX + barW + 8, padT + 10);
   ctx.fillText(fmtNum((gMax + gMin) / 2, payload.species.unit), barX + barW + 8, padT + plotH / 2);
-  ctx.fillText(fmtNum(gMin, payload.species.unit), barX + barW + 8, padT + plotH - 8);
+  ctx.fillText(fmtNum(gMin, payload.species.unit), barX + barW + 8, padT + plotH - 10);
 
-  // Horizontal dashed line for normal sea temperature at selected dayOfYear
+  // Horizontal dashed line for normal sea temp at selected dayOfYear
   const season = seasonDefaultsForDayOfYear(payload, inputs.dayOfYear);
   const normalSea = season ? season.seaTemp : null;
   if (normalSea != null && normalSea >= seaMin && normalSea <= seaMax) {
@@ -431,33 +428,33 @@ function drawSurfaceMap(payload, inputs) {
     const yNorm = padT + (1 - ratioY) * plotH;
     ctx.save();
     ctx.strokeStyle = "rgba(125, 211, 252, 0.96)";
-    ctx.lineWidth = 2.2;
-    ctx.setLineDash([7, 5]);
+    ctx.lineWidth = 2.6;
+    ctx.setLineDash([8, 6]);
     ctx.beginPath();
     ctx.moveTo(padL, yNorm);
     ctx.lineTo(padL + plotW, yNorm);
     ctx.stroke();
     ctx.setLineDash([]);
 
-    const label = `${phaseLabel(inputs.dayOfYear)}頃の平年水温 ${normalSea.toFixed(1)}℃`;
-    ctx.font = "bold 12px sans-serif";
-    const tw = ctx.measureText(label).width + 16;
-    const ly = clamp(yNorm - 24, padT + 6, padT + plotH - 26);
+    const label = `平年 ${normalSea.toFixed(1)}℃`;
+    ctx.font = "bold 18px sans-serif";
+    const tw = ctx.measureText(label).width + 18;
+    const ly = clamp(yNorm - 32, padT + 6, padT + plotH - 32);
     ctx.fillStyle = "rgba(11, 34, 57, 0.88)";
-    ctx.fillRect(padL + 8, ly, tw, 22);
-    ctx.strokeStyle = "rgba(125, 211, 252, 0.72)";
-    ctx.lineWidth = 1;
-    ctx.strokeRect(padL + 8, ly, tw, 22);
+    ctx.fillRect(padL + 8, ly, tw, 28);
+    ctx.strokeStyle = "rgba(125, 211, 252, 0.78)";
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(padL + 8, ly, tw, 28);
     ctx.fillStyle = "#e0f2fe";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillText(label, padL + 16, ly + 11);
+    ctx.fillText(label, padL + 17, ly + 14);
     ctx.restore();
   }
 
-  // Axes ticks & labels
+  // Y-axis ticks
   ctx.fillStyle = "#cbd5e1";
-  ctx.font = "12px sans-serif";
+  ctx.font = "bold 18px sans-serif";
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";
   for (let i = 0; i <= 4; i += 1) {
@@ -466,27 +463,28 @@ function drawSurfaceMap(payload, inputs) {
     ctx.fillText(`${sea.toFixed(1)}℃`, padL - 10, y);
   }
 
+  // X-axis ticks
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
   const moonTicks = [
-    [0, "0 新月(大潮)"],
-    [7.4, "7.4 上弦(小潮)"],
-    [14.8, "14.8 満月(大潮)"],
-    [22.1, "22.1 下弦(小潮)"],
-    [29.5, "29.5 新月"],
+    [0, "0 新月"],
+    [7.4, "7.4 上弦"],
+    [14.8, "14.8 満月"],
+    [22.1, "22.1 下弦"],
+    [29.5, "29.5"],
   ];
   for (const [m, label] of moonTicks) {
     const x = padL + (m / SYNODIC_MONTH) * plotW;
-    ctx.fillText(label, x, padT + plotH + 10);
+    ctx.fillText(label, x, padT + plotH + 12);
   }
 
-  // Crosshair for current (moonAge, seaTemp)
+  // Crosshair
   const cx = padL + clamp(inputs.moonAge / SYNODIC_MONTH, 0, 1) * plotW;
   const cy = padT + (1 - clamp((inputs.seaTemp - seaMin) / Math.max(0.1, seaMax - seaMin), 0, 1)) * plotH;
 
   ctx.strokeStyle = "rgba(255, 255, 255, 0.92)";
-  ctx.lineWidth = 1.6;
-  ctx.setLineDash([4, 4]);
+  ctx.lineWidth = 2;
+  ctx.setLineDash([5, 5]);
   ctx.beginPath();
   ctx.moveTo(cx, padT);
   ctx.lineTo(cx, padT + plotH);
@@ -496,18 +494,12 @@ function drawSurfaceMap(payload, inputs) {
   ctx.setLineDash([]);
 
   ctx.beginPath();
-  ctx.arc(cx, cy, 7.5, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 8.5, 0, Math.PI * 2);
   ctx.fillStyle = "#ffffff";
   ctx.fill();
-  ctx.lineWidth = 2.5;
+  ctx.lineWidth = 3;
   ctx.strokeStyle = "#0b2239";
   ctx.stroke();
-
-  const normalText = normalSea != null ? ` ・ 平年水温 ${normalSea.toFixed(1)}℃` : "";
-  setText(
-    "surfaceMeta",
-    `時期 ${phaseLabel(inputs.dayOfYear)}頃${normalText} ・ 気温 ${inputs.airTemp.toFixed(1)}℃ ・ 7日水温変化 ${inputs.seaTempDelta7 >= 0 ? "+" : ""}${inputs.seaTempDelta7.toFixed(1)}℃`
-  );
 
   state.surfaceGeom = { padL, padT, plotW, plotH, seaMin, seaMax };
 }
@@ -519,38 +511,74 @@ function updateSimulator() {
   const inputs = getSimInputs();
   const unit = payload.species.unit;
 
-  // Slider readouts
-  setText("yearValue", `${phaseLabel(inputs.dayOfYear)}頃（年内第${Math.round(inputs.dayOfYear)}日）`);
-  setText("moonValue", `月齢 ${inputs.moonAge.toFixed(1)}日（${tideLabel(inputs.moonAge)}）`);
+  setText("yearValue", `${phaseLabel(inputs.dayOfYear)}頃`);
+  setText("moonValue", `${inputs.moonAge.toFixed(1)}日 (${tideLabel(inputs.moonAge)})`);
   setText("seaValue", `${inputs.seaTemp.toFixed(1)}℃`);
   setText("airValue", `${inputs.airTemp.toFixed(1)}℃`);
   setText("deltaValue", `${inputs.seaTempDelta7 >= 0 ? "+" : ""}${inputs.seaTempDelta7.toFixed(1)}℃`);
 
-  // Matched calendar date in opened year
   const matched = findClosestCalendarDate(state.baseYear, inputs.dayOfYear, inputs.moonAge);
-  setText("matchedDateLabel", `${state.baseYear}年でこの条件に最も近い釣行候補日`);
   if (matched) {
-    setText("matchedDateValue", `${matched.year}年${matched.month}月${matched.day}日（${matched.weekday}）`);
-    const diffText =
-      matched.offsetDays === 0
-        ? "設定時期ぴったり"
-        : `設定時期から${matched.offsetDays > 0 ? "+" : ""}${matched.offsetDays}日`;
-    setText(
-      "matchedDateSub",
-      `実月齢 ${matched.actualMoonAge.toFixed(1)}日（${tideLabel(matched.actualMoonAge)}）・${diffText}`
-    );
+    setText("matchedDateValue", `${matched.year}/${matched.month}/${matched.day}（${matched.weekday}）`);
+    setText("matchedDateSub", `月齢${matched.actualMoonAge.toFixed(1)}・${tideLabel(matched.actualMoonAge)}`);
   } else {
     setText("matchedDateValue", "-");
     setText("matchedDateSub", "-");
   }
 
-  // Model prediction
   const pred = predictPayloadV2(inputs, payload);
-  setText("simMax", fmtNum(pred.predictedMax, unit));
-  setText("simMin", fmtNum(pred.predictedMin, unit));
+  setText("simRange", `${fmtNum(pred.predictedMin)}〜${fmtNum(pred.predictedMax, unit)}`);
   setText("simProbability", fmtPct(pred.probability));
 
   drawSurfaceMap(payload, inputs);
+}
+
+/* ==================== Top 5 Ship Ranking ==================== */
+async function renderTop5Ranking(payload) {
+  const section = $("rankingSection");
+  const listEl = $("rankingList");
+  const speciesLabel = payload.species?.label;
+  if (!speciesLabel) {
+    section.hidden = true;
+    return;
+  }
+
+  let ranking = payload.aggregate?.ranking;
+  if (!ranking) {
+    const aggEntry = (state.catalog.aggregateSpecies || []).find((sp) => sp.label === speciesLabel);
+    if (aggEntry) {
+      try {
+        const aggPayload = await fetchPayload(aggEntry.file);
+        ranking = aggPayload.aggregate?.ranking;
+      } catch (err) {
+        console.error(err);
+      }
+    }
+  }
+
+  if (!ranking?.length) {
+    section.hidden = true;
+    return;
+  }
+
+  const top5 = ranking.slice(0, 5);
+  const currentShipId = state.mode === "ship" ? state.shipId : null;
+  setText("rankingTitle", `${speciesLabel} よく釣れている船宿 トップ${top5.length}`);
+
+  listEl.innerHTML = top5
+    .map((r, idx) => {
+      const isCurrent = currentShipId && r.shipId === currentShipId;
+      const avgRange = `${fmtNum(r.averageMin)}〜${fmtNum(r.averageMax, r.unit || payload.species.unit)}`;
+      return `
+        <li class="ranking-item${isCurrent ? " is-current" : ""}" data-ship-id="${r.shipId}" data-species-label="${speciesLabel}">
+          <span class="rank-badge">${idx + 1}</span>
+          <span class="rank-ship">${r.shipName}</span>
+          <span class="rank-stat">平均 ${avgRange}</span>
+        </li>`;
+    })
+    .join("");
+
+  section.hidden = false;
 }
 
 /* ==================== Data Loading & Mode Switching ==================== */
@@ -568,9 +596,7 @@ async function fetchPayload(filePath) {
 function populateShipSelect() {
   const sel = $("shipSelect");
   const ships = state.catalog.ships || [];
-  sel.innerHTML = ships
-    .map((s) => `<option value="${s.id}">${s.name}（${s.area}）</option>`)
-    .join("");
+  sel.innerHTML = ships.map((s) => `<option value="${s.id}">${s.name}</option>`).join("");
   if (!state.shipId || !ships.some((s) => s.id === state.shipId)) {
     state.shipId = ships[0]?.id || null;
   }
@@ -581,9 +607,7 @@ function populateSpeciesSelect() {
   const sel = $("speciesSelect");
   if (state.mode === "species") {
     const list = state.catalog.aggregateSpecies || [];
-    sel.innerHTML = list
-      .map((sp) => `<option value="${sp.id}">${sp.label}（${sp.shipCount}船宿 / ${sp.tripDays}日）</option>`)
-      .join("");
+    sel.innerHTML = list.map((sp) => `<option value="${sp.id}">${sp.label}</option>`).join("");
     if (!state.aggSpeciesId || !list.some((sp) => sp.id === state.aggSpeciesId)) {
       state.aggSpeciesId = list[0]?.id || null;
     }
@@ -591,9 +615,7 @@ function populateSpeciesSelect() {
   } else {
     const ship = (state.catalog.ships || []).find((s) => s.id === state.shipId);
     const list = ship?.species || [];
-    sel.innerHTML = list
-      .map((sp) => `<option value="${sp.id}">${sp.label}（${sp.tripDays}日）</option>`)
-      .join("");
+    sel.innerHTML = list.map((sp) => `<option value="${sp.id}">${sp.label}</option>`).join("");
     if (!state.shipSpeciesId || !list.some((sp) => sp.id === state.shipSpeciesId)) {
       state.shipSpeciesId = list[0]?.id || null;
     }
@@ -611,28 +633,15 @@ async function loadSelectedPayload() {
   }
   if (!entry) return;
 
-  setText("surfaceMeta", "モデル読込中...");
   const payload = await fetchPayload(entry.file);
   state.currentPayload = payload;
 
   const isAgg = payload.scope?.mode === "aggregate";
-  setText(
-    "title",
-    isAgg ? `${payload.species.label}（魚種統合モデル）` : `${payload.ship.name} / ${payload.species.label}`
-  );
-  setText(
-    "mapTitle",
-    isAgg
-      ? `${payload.species.label} 海水温 × 月齢 予測ヒートマップ`
-      : `${payload.ship.name} ${payload.species.label} 海水温 × 月齢 予測ヒートマップ`
-  );
-  setText(
-    "summaryMeta",
-    `学習期間 ${payload.trainingRange.from}〜${payload.trainingRange.to}（${payload.tripDays}日）`
-  );
+  setText("title", isAgg ? payload.species.label : `${payload.ship.name} / ${payload.species.label}`);
 
   configureSlidersToToday(payload);
   updateSimulator();
+  renderTop5Ranking(payload);
 }
 
 function syncUrl() {
@@ -661,11 +670,18 @@ function setMode(mode, skipUrl = false) {
 
   if (isShip) populateShipSelect();
   populateSpeciesSelect();
-  loadSelectedPayload().catch((err) => {
-    console.error(err);
-    setText("surfaceMeta", "モデルの読み込みに失敗しました");
-  });
+  loadSelectedPayload().catch(console.error);
   if (!skipUrl) syncUrl();
+}
+
+function openShipBySpeciesLabel(shipId, speciesLabel) {
+  const ship = (state.catalog.ships || []).find((s) => s.id === shipId);
+  if (!ship) return;
+  const sp = (ship.species || []).find((x) => x.label === speciesLabel);
+  state.shipId = ship.id;
+  state.shipSpeciesId = sp ? sp.id : ship.species[0]?.id || null;
+  setMode("ship");
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 /* ==================== Event Bindings ==================== */
@@ -712,6 +728,12 @@ function bindEvents() {
     updateSimulator();
   });
 
+  $("rankingList").addEventListener("click", (e) => {
+    const item = e.target.closest(".ranking-item");
+    if (!item) return;
+    openShipBySpeciesLabel(item.dataset.shipId, item.dataset.speciesLabel);
+  });
+
   // Heatmap hover tooltip & tap/click sync
   const canvas = $("surfaceMap");
   const tip = $("surfaceTooltip");
@@ -735,8 +757,8 @@ function bindEvents() {
 
     tip.hidden = false;
     tip.style.left = `${Math.min(rect.width - 190, Math.max(8, e.clientX - rect.left + 12))}px`;
-    tip.style.top = `${Math.max(8, e.clientY - rect.top - 64)}px`;
-    tip.innerHTML = `水温 ${seaTemp.toFixed(1)}℃ / 月齢 ${moonAge.toFixed(1)}日 (${tideLabel(moonAge)})<br>候補日 ${dateTxt} ・ 予測 ${fmtNum(pred.predictedMin)}〜${fmtNum(pred.predictedMax, payload.species.unit)} ・ 確率 ${fmtPct(pred.probability)}`;
+    tip.style.top = `${Math.max(8, e.clientY - rect.top - 58)}px`;
+    tip.innerHTML = `${dateTxt} ・ 水温${seaTemp.toFixed(1)}℃ / 月齢${moonAge.toFixed(1)}<br>予測 ${fmtNum(pred.predictedMin)}〜${fmtNum(pred.predictedMax, payload.species.unit)} ・ Xデー ${fmtPct(pred.probability)}`;
 
     if (commit) {
       $("seaSlider").value = String(clamp(seaTemp, geom.seaMin, geom.seaMax));
@@ -757,7 +779,6 @@ async function main() {
   if (!res.ok) throw new Error(`Failed to fetch catalog: ${res.status}`);
   state.catalog = await res.json();
 
-  setText("generatedAt", `最終更新: ${state.catalog.generatedAt}`);
   bindEvents();
 
   const params = new URLSearchParams(window.location.search);
@@ -774,5 +795,5 @@ async function main() {
 
 main().catch((err) => {
   console.error(err);
-  setText("title", "データの読み込みに失敗しました");
+  setText("title", "読み込みエラー");
 });
