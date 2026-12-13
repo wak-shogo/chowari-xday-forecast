@@ -1,4 +1,4 @@
-const APP_VERSION = "20261213-v6";
+const APP_VERSION = "20261213-v7";
 const SYNODIC_MONTH = 29.53058867;
 const YEAR_CYCLE_DAYS = 365.2425;
 const REFERENCE_NEW_MOON = Date.UTC(2000, 0, 6, 18, 14);
@@ -307,6 +307,12 @@ function predictPayloadV2(raw, payload) {
   } else {
     pred = predictSingleV2(vec, payload.model);
   }
+  const doyIdx = clamp(Math.round(raw.dayOfYear), 1, 365) - 1;
+  const activity = payload.seasonActivity?.[doyIdx] ?? 1.0;
+  pred = {
+    predictedMin: pred.predictedMin * activity,
+    predictedMax: pred.predictedMax * activity,
+  };
   const prob = estimateXDayProb(pred.predictedMax, payload.xDayModel);
   return { ...pred, probability: prob };
 }

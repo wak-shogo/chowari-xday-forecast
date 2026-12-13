@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-13 12:47 東京 (標準時)",
+  "generatedAt": "2026-12-13 22:36 東京 (標準時)",
   "today": "2026-12-13",
   "version": "v2",
   "ships": [
@@ -352,6 +352,14 @@
           "positiveDays": 6,
           "tripDays": 6,
           "file": "data/payloads/00703-1eb57ee246c9.json"
+        },
+        {
+          "id": "5f760b636d60",
+          "label": "フグ",
+          "unit": "匹",
+          "positiveDays": 4,
+          "tripDays": 4,
+          "file": "data/payloads/00703-5f760b636d60.json"
         }
       ]
     },
@@ -662,36 +670,60 @@
       "catchUrl": "https://www.chowari.jp/ship/00834/catch/",
       "species": [
         {
-          "id": "80e6b1432ce7",
-          "label": "マダイ",
-          "unit": "匹",
-          "positiveDays": 24,
-          "tripDays": 24,
-          "file": "data/payloads/00834-80e6b1432ce7.json"
-        },
-        {
           "id": "6b6fd8702770",
           "label": "フグ",
           "unit": "匹",
-          "positiveDays": 22,
-          "tripDays": 22,
+          "positiveDays": 339,
+          "tripDays": 339,
           "file": "data/payloads/00834-6b6fd8702770.json"
         },
         {
-          "id": "adb20ced91d0",
-          "label": "トラフグ",
-          "unit": "匹",
-          "positiveDays": 18,
-          "tripDays": 18,
-          "file": "data/payloads/00834-adb20ced91d0.json"
+          "id": "80e6b1432ce7",
+          "label": "マダイ",
+          "unit": "枚",
+          "positiveDays": 177,
+          "tripDays": 177,
+          "file": "data/payloads/00834-80e6b1432ce7.json"
         },
         {
           "id": "577e463ed4aa",
           "label": "アジ",
           "unit": "匹",
-          "positiveDays": 17,
-          "tripDays": 17,
+          "positiveDays": 145,
+          "tripDays": 145,
           "file": "data/payloads/00834-577e463ed4aa.json"
+        },
+        {
+          "id": "adb20ced91d0",
+          "label": "トラフグ",
+          "unit": "匹",
+          "positiveDays": 138,
+          "tripDays": 139,
+          "file": "data/payloads/00834-adb20ced91d0.json"
+        },
+        {
+          "id": "61cf9a2588c1",
+          "label": "マダコ",
+          "unit": "杯",
+          "positiveDays": 25,
+          "tripDays": 25,
+          "file": "data/payloads/00834-61cf9a2588c1.json"
+        },
+        {
+          "id": "1e9a4e91fbed",
+          "label": "アカメふぐ",
+          "unit": "匹",
+          "positiveDays": 19,
+          "tripDays": 19,
+          "file": "data/payloads/00834-1e9a4e91fbed.json"
+        },
+        {
+          "id": "2acd19cb0760",
+          "label": "アオリイカ",
+          "unit": "杯",
+          "positiveDays": 9,
+          "tripDays": 9,
+          "file": "data/payloads/00834-2acd19cb0760.json"
         }
       ]
     },
@@ -812,8 +844,8 @@
       "label": "アジ",
       "unit": "匹",
       "shipCount": 12,
-      "positiveDays": 767,
-      "tripDays": 767,
+      "positiveDays": 895,
+      "tripDays": 895,
       "file": "data/payloads/aggregate-9c3136e8781b.json"
     },
     {
@@ -826,22 +858,22 @@
       "file": "data/payloads/aggregate-97289060dfba.json"
     },
     {
-      "id": "e7c6d295d5dc",
-      "label": "マダイ",
-      "unit": "匹",
-      "shipCount": 7,
-      "positiveDays": 198,
-      "tripDays": 198,
-      "file": "data/payloads/aggregate-e7c6d295d5dc.json"
-    },
-    {
       "id": "c0d09864662f",
       "label": "トラフグ",
       "unit": "匹",
       "shipCount": 6,
-      "positiveDays": 369,
-      "tripDays": 370,
+      "positiveDays": 489,
+      "tripDays": 491,
       "file": "data/payloads/aggregate-c0d09864662f.json"
+    },
+    {
+      "id": "e7c6d295d5dc",
+      "label": "マダイ",
+      "unit": "匹",
+      "shipCount": 6,
+      "positiveDays": 174,
+      "tripDays": 174,
+      "file": "data/payloads/aggregate-e7c6d295d5dc.json"
     },
     {
       "id": "1738d4886a5d",
@@ -851,6 +883,15 @@
       "positiveDays": 255,
       "tripDays": 255,
       "file": "data/payloads/aggregate-1738d4886a5d.json"
+    },
+    {
+      "id": "ee3afc700d33",
+      "label": "フグ",
+      "unit": "匹",
+      "shipCount": 4,
+      "positiveDays": 810,
+      "tripDays": 810,
+      "file": "data/payloads/aggregate-ee3afc700d33.json"
     },
     {
       "id": "6db9aea043be",
@@ -869,15 +910,6 @@
       "positiveDays": 85,
       "tripDays": 85,
       "file": "data/payloads/aggregate-31e65f657986.json"
-    },
-    {
-      "id": "ee3afc700d33",
-      "label": "フグ",
-      "unit": "匹",
-      "shipCount": 3,
-      "positiveDays": 489,
-      "tripDays": 489,
-      "file": "data/payloads/aggregate-ee3afc700d33.json"
     },
     {
       "id": "30b81079a238",
@@ -934,6 +966,15 @@
       "file": "data/payloads/aggregate-cf28bd5c577c.json"
     },
     {
+      "id": "a23ce1b0db06",
+      "label": "マダイ",
+      "unit": "枚",
+      "shipCount": 1,
+      "positiveDays": 177,
+      "tripDays": 177,
+      "file": "data/payloads/aggregate-a23ce1b0db06.json"
+    },
+    {
       "id": "249ff8d34fe7",
       "label": "イシモチ",
       "unit": "匹",
@@ -961,6 +1002,15 @@
       "file": "data/payloads/aggregate-75da9ed42db7.json"
     },
     {
+      "id": "7b09864e1916",
+      "label": "マダコ",
+      "unit": "杯",
+      "shipCount": 1,
+      "positiveDays": 25,
+      "tripDays": 25,
+      "file": "data/payloads/aggregate-7b09864e1916.json"
+    },
+    {
       "id": "29dbfe203541",
       "label": "ヤリイカ",
       "unit": "匹",
@@ -968,6 +1018,15 @@
       "positiveDays": 22,
       "tripDays": 22,
       "file": "data/payloads/aggregate-29dbfe203541.json"
+    },
+    {
+      "id": "7083f177f7d3",
+      "label": "アカメふぐ",
+      "unit": "匹",
+      "shipCount": 1,
+      "positiveDays": 19,
+      "tripDays": 19,
+      "file": "data/payloads/aggregate-7083f177f7d3.json"
     },
     {
       "id": "42f636a7d133",
@@ -1022,6 +1081,15 @@
       "positiveDays": 11,
       "tripDays": 11,
       "file": "data/payloads/aggregate-06dd391b167a.json"
+    },
+    {
+      "id": "dfc6e5479f1a",
+      "label": "アオリイカ",
+      "unit": "杯",
+      "shipCount": 1,
+      "positiveDays": 9,
+      "tripDays": 9,
+      "file": "data/payloads/aggregate-dfc6e5479f1a.json"
     },
     {
       "id": "844479710925",

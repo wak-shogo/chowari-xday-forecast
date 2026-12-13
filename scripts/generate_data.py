@@ -23,6 +23,9 @@ CHOWARI_ROOT = "https://www.chowari.jp"
 ICHIROUMARU_ROOT = "https://www.ichiroumaru.jp"
 MANEIMARU_HOME = "https://www.maneimaru.jp/"
 MANEIMARU_PAGE_API = "https://www.maneimaru.jp/api/getTopDataListPage/"
+NOGEYA_HOME = "https://www.nogeya.com/"
+NOGEYA_CHOKA_URL = "https://www.nogeya.com/category/Choka/"
+NOGEYA_PAGE_API = "https://www.nogeya.com/api/getChokaListPage/"
 OPEN_METEO_ARCHIVE = "https://archive-api.open-meteo.com/v1/archive"
 OPEN_METEO_FORECAST = "https://api.open-meteo.com/v1/forecast"
 OPEN_METEO_MARINE = "https://marine-api.open-meteo.com/v1/marine"
@@ -219,7 +222,7 @@ _FETCH_STATE = {
     "last_scrape_ts": 0.0,
 }
 
-SCRAPE_HOSTS = {"www.chowari.jp", "www.ichiroumaru.jp", "www.maneimaru.jp"}
+SCRAPE_HOSTS = {"www.chowari.jp", "www.ichiroumaru.jp", "www.maneimaru.jp", "www.nogeya.com"}
 
 
 def parse_args():
@@ -362,8 +365,16 @@ def fullwidth_to_ascii(text):
 
 SPECIES_ALIASES = {
     "ふぐ": "フグ",
+    "ショウサイフグ": "フグ",
+    "アカメフグ": "フグ",
+    "コモンフグ": "フグ",
     "とらふぐ": "トラフグ",
+    "虎フグ": "トラフグ",
     "マアジ": "アジ",
+    "LT金アジ": "アジ",
+    "ＬＴ金アジ": "アジ",
+    "金アジ": "アジ",
+    "タイ": "マダイ",
     "タコ": "マダコ",
 }
 
@@ -837,11 +848,104 @@ def collect_maneimaru_reports(ship_meta, training_start, today):
     return [daily[key] for key in sorted(daily.keys())]
 
 
+def parse_nogeya_posts(page_html, ship_meta):
+    posts = []
+    for block in re.split(r'<div class="blog">', page_html)[1:]:
+        date_match = re.search(r'<h2 class="date">(\d{4}年\d{2}月\d{2}日)</h2>', block)
+        title_match = re.search(r'<h3 class="title"><a href="([^"]+)"[^>]*>([^<]+)</a>', block)
+        fish_match = re.search(r'<span class="fish-name">([^<]+)</span>', block)
+        fish_num_match = re.search(r'<span class="fish-num">(.*?)</span>', block, re.S)
+        if not (date_match and title_match and fish_match and fish_num_match):
+            continue
+        fish_name = normalize_species_name(fish_match.group(1))
+        if not fish_name:
+            continue
+        measurement = parse_measurement(fish_num_match.group(1))
+        if not measurement:
+            continue
+        posts.append(
+            {
+                "date": datetime.strptime(date_match.group(1), "%Y年%m月%d日").date(),
+                "sourceUrl": urllib.parse.urljoin(NOGEYA_HOME, title_match.group(1)),
+                "location": ship_meta["location"],
+                "airTemp": None,
+                "seaTemp": None,
+                "moonAge": None,
+                "species": {fish_name: {measurement["unit"]: measurement}},
+            }
+        )
+    return posts
+
+
+def collect_nogeya_reports(ship_meta, training_start, today):
+    daily = {}
+    seen_urls = set()
+    for page_number in range(1, 160):
+        if page_number == 1:
+            page_html = fetch_text(NOGEYA_CHOKA_URL)
+        else:
+            page_html = fetch_text(NOGEYA_PAGE_API, {"p": page_number})
+        stripped = page_html.strip()
+        if not stripped or stripped.startswith("nodata"):
+            break
+
+        page_dates = extract_maneimaru_page_dates(page_html)
+        page_posts = parse_nogeya_posts(page_html, ship_meta)
+        if not page_posts:
+            if page_dates and min(page_dates) < training_start:
+                break
+            continue
+
+        for post in page_posts:
+            if post["sourceUrl"] in seen_urls:
+                continue
+            seen_urls.add(post["sourceUrl"])
+            if not (training_start <= post["date"] <= today):
+                continue
+
+            key = post["date"].isoformat()
+            current = daily.get(key)
+            if not current:
+                current = {
+                    "date": post["date"],
+                    "location": post["location"],
+                    "airTemp": post["airTemp"],
+                    "seaTemp": post["seaTemp"],
+                    "moonAge": post["moonAge"],
+                    "sourceUrls": [post["sourceUrl"]],
+                    "tripCount": 0,
+                    "species": {},
+                }
+                daily[key] = current
+
+            current["tripCount"] += 1
+            if post["sourceUrl"] not in current["sourceUrls"]:
+                current["sourceUrls"].append(post["sourceUrl"])
+
+            for species_name, units in post["species"].items():
+                species_bucket = current["species"].setdefault(species_name, {})
+                for unit, measurement in units.items():
+                    unit_bucket = species_bucket.get(unit)
+                    if not unit_bucket:
+                        species_bucket[unit] = dict(measurement)
+                    else:
+                        unit_bucket["min"] = min(unit_bucket["min"], measurement["min"])
+                        unit_bucket["max"] = max(unit_bucket["max"], measurement["max"])
+                        unit_bucket["raw"] = measurement["raw"]
+
+        if page_dates and min(page_dates) < training_start:
+            break
+
+    return [daily[key] for key in sorted(daily.keys())]
+
+
 def collect_ship_reports(ship_meta, training_start, today):
     if ship_meta.get("source") == "ichiroumaru":
         return collect_ichiroumaru_reports(ship_meta, training_start, today)
     if ship_meta.get("source") == "maneimaru":
         return collect_maneimaru_reports(ship_meta, training_start, today)
+    if ship_meta.get("id") == "00834":
+        return collect_nogeya_reports(ship_meta, training_start, today)
 
     index_html = fetch_text(ship_meta["catchUrl"])
     available_months = parse_available_month_codes(index_html)

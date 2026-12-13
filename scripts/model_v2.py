@@ -63,6 +63,26 @@ def tide_group(moon_age):
     return "長潮・若潮"
 
 
+def compute_season_activity(rows, fallback_rows=None):
+    src = rows if (len(rows) >= 15 or not fallback_rows) else (list(rows) + list(fallback_rows))
+    active_doys = [r["date"].timetuple().tm_yday for r in src]
+    if not active_doys:
+        return [1.0] * 365
+    kth = 1 if len(active_doys) >= 4 else 0
+    activity = []
+    for doy in range(1, 366):
+        dists = sorted(min(abs(doy - td), 365 - abs(doy - td)) for td in active_doys)
+        d_ref = dists[kth]
+        if d_ref <= 7:
+            val = 1.0
+        else:
+            val = math.exp(-0.5 * ((d_ref - 7) / 7.0) ** 2)
+            if val < 0.02:
+                val = 0.0
+        activity.append(round(val, 3))
+    return activity
+
+
 def build_raw_feature_vec(air_temp, sea_temp, moon_age, day_of_year, sea_temp_delta7=0.0):
     y_angle = 2.0 * math.pi * ((day_of_year - 1.0) / YEAR_CYCLE_DAYS)
     m_angle = 2.0 * math.pi * ((moon_age % SYNODIC_MONTH) / SYNODIC_MONTH)
@@ -613,14 +633,18 @@ def run_v2_pipeline(gd, ship_contexts, today):
             cur += timedelta(days=1)
 
         f_min, f_max = predict_hybrid_batch(future_vecs, final_model)
+        season_activity = compute_season_activity(rows, sp_all_rows)
         future_predictions = []
         for cur, pm, px, (air_t, sea_t, moon_a, delta7, source) in zip(future_days, f_min, f_max, future_meta):
+            act = season_activity[min(365, cur.timetuple().tm_yday) - 1]
+            pm_adj = float(pm) * act
+            px_adj = float(px) * act
             prior_day = gd.same_day_last_year(cur)
             obs = observed_by_date.get(prior_day)
             future_predictions.append({
                 "date": cur.isoformat(),
-                "predictedMin": round(float(pm), 2),
-                "predictedMax": round(float(px), 2),
+                "predictedMin": round(pm_adj, 2),
+                "predictedMax": round(px_adj, 2),
                 "airTemp": round(float(air_t), 2),
                 "seaTemp": round(float(sea_t), 2),
                 "seaTempDelta7": round(float(delta7), 2),
@@ -717,6 +741,7 @@ def run_v2_pipeline(gd, ship_contexts, today):
                 "bandwidth": round(float(final_model["bw"]), 2),
             },
             "model": serialized_model,
+            "seasonActivity": season_activity,
             "insights": insights,
             "topDays": top_days,
             "predictions": future_predictions,
@@ -835,10 +860,12 @@ def run_v2_pipeline(gd, ship_contexts, today):
             pm, px = predict_hybrid_batch(vecs, m)
             per_ship_preds.append((pm, px, metas))
 
+        agg_season_activity = compute_season_activity(all_rows)
         future_predictions = []
         for i, d in enumerate(future_days):
-            p_mins = [float(sp[0][i]) for sp in per_ship_preds]
-            p_maxs = [float(sp[1][i]) for sp in per_ship_preds]
+            act = agg_season_activity[min(365, d.timetuple().tm_yday) - 1]
+            p_mins = [float(sp[0][i]) * act for sp in per_ship_preds]
+            p_maxs = [float(sp[1][i]) * act for sp in per_ship_preds]
             airs = [sp[2][i][0] for sp in per_ship_preds]
             seas = [sp[2][i][1] for sp in per_ship_preds]
             d7s = [sp[2][i][2] for sp in per_ship_preds]
@@ -941,6 +968,7 @@ def run_v2_pipeline(gd, ship_contexts, today):
                 "kind": "aggregate_ensemble_v2",
                 "label": f"{len(member_models)}船宿 専用モデル統合",
             },
+            "seasonActivity": agg_season_activity,
             "insights": agg_insights,
             "topDays": top_days,
             "predictions": future_predictions,
