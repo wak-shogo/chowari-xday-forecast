@@ -1,4 +1,4 @@
-const APP_VERSION = "20261213-v5";
+const APP_VERSION = "20261213-v6";
 const SYNODIC_MONTH = 29.53058867;
 const YEAR_CYCLE_DAYS = 365.2425;
 const REFERENCE_NEW_MOON = Date.UTC(2000, 0, 6, 18, 14);
@@ -430,6 +430,57 @@ function drawConnectorLine() {
   `;
 }
 
+/* ==================== Annual Fixed Color Scale ==================== */
+function getAnnualColorScale(payload) {
+  if (payload._annualScale) return payload._annualScale;
+
+  const fr = payload.featureRanges;
+  const seaMin = fr.seaTemp.min;
+  const seaMax = fr.seaTemp.max;
+  let sMin = Infinity;
+  let sMax = -Infinity;
+
+  // Include all 365 daily predictions
+  const preds = payload.predictions || [];
+  for (let i = 0; i < preds.length; i += 1) {
+    const v = Number(preds[i].predictedMax);
+    if (!Number.isNaN(v)) {
+      if (v < sMin) sMin = v;
+      if (v > sMax) sMax = v;
+    }
+  }
+
+  // Sample 12 months x 5 sea temps x 8 moon ages across the year
+  const seaSteps = 5;
+  const moonSteps = 8;
+  for (let m = 0; m < 12; m += 1) {
+    const doy = Math.round(15 + m * 30.4);
+    const season = seasonDefaultsForDayOfYear(payload, doy);
+    const airTemp = season ? season.airTemp : fr.airTemp.default;
+    const delta7 = season ? season.seaTempDelta7 : (fr.seaTempDelta7?.default ?? 0);
+    for (let si = 0; si < seaSteps; si += 1) {
+      const seaTemp = seaMin + (si / (seaSteps - 1)) * (seaMax - seaMin);
+      for (let mi = 0; mi < moonSteps; mi += 1) {
+        const moonAge = (mi / moonSteps) * SYNODIC_MONTH;
+        const res = predictPayloadV2(
+          { airTemp, seaTemp, moonAge, dayOfYear: doy, seaTempDelta7: delta7 },
+          payload
+        );
+        if (res.predictedMax < sMin) sMin = res.predictedMax;
+        if (res.predictedMax > sMax) sMax = res.predictedMax;
+      }
+    }
+  }
+
+  if (!Number.isFinite(sMin) || !Number.isFinite(sMax)) {
+    sMin = 0;
+    sMax = 10;
+  }
+  const scale = { min: sMin, max: Math.max(sMin + 0.5, sMax) };
+  payload._annualScale = scale;
+  return scale;
+}
+
 /* ==================== Heatmap Renderer ==================== */
 function drawSurfaceMap(payload, inputs) {
   const canvas = $("surfaceMap");
@@ -455,9 +506,8 @@ function drawSurfaceMap(payload, inputs) {
   const cw = plotW / cols;
   const ch = plotH / rows;
 
+  const { min: gMin, max: gMax } = getAnnualColorScale(payload);
   const grid = [];
-  let gMin = Infinity;
-  let gMax = -Infinity;
 
   for (let r = 0; r < rows; r += 1) {
     const sea = seaMin + ((r + 0.5) / rows) * (seaMax - seaMin);
@@ -475,8 +525,6 @@ function drawSurfaceMap(payload, inputs) {
         payload
       );
       rowVals.push(res.predictedMax);
-      if (res.predictedMax < gMin) gMin = res.predictedMax;
-      if (res.predictedMax > gMax) gMax = res.predictedMax;
     }
     grid.push(rowVals);
   }
