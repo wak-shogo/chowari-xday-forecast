@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>釣果予測 | データアングラー</title>
-    <link rel="stylesheet" href="./styles.css?v=20261213-v4" />
+    <link rel="stylesheet" href="./styles.css?v=20261213-v5" />
   </head>
   <body>
     <main class="shell">
@@ -14,16 +14,16 @@
       </header>
 
       <nav class="mode-switch" role="tablist" aria-label="予測モード">
-        <button class="mode-btn is-active" id="modeShipBtn" type="button" data-mode="ship" role="tab" aria-selected="true">
-          船宿ごと
-        </button>
-        <button class="mode-btn" id="modeSpeciesBtn" type="button" data-mode="species" role="tab" aria-selected="false">
+        <button class="mode-btn is-active" id="modeSpeciesBtn" type="button" data-mode="species" role="tab" aria-selected="true">
           魚種ごと
+        </button>
+        <button class="mode-btn" id="modeShipBtn" type="button" data-mode="ship" role="tab" aria-selected="false">
+          船宿ごと
         </button>
       </nav>
 
-      <section class="selector-row" id="selectorRow">
-        <label class="select-field" for="shipSelect" id="shipSelectCard">
+      <section class="selector-row is-single" id="selectorRow">
+        <label class="select-field" for="shipSelect" id="shipSelectCard" hidden>
           <span>船宿</span>
           <select id="shipSelect"></select>
         </label>
@@ -33,15 +33,17 @@
         </label>
       </section>
 
-      <section class="card map-card">
+      <section class="card map-card" id="mapCard">
+        <svg class="connector-svg" id="connectorSvg" aria-hidden="true"></svg>
+
         <div class="surface-wrap">
           <canvas id="surfaceMap" width="960" height="440" aria-label="海水温と月齢の予測ヒートマップ"></canvas>
           <div class="tooltip" id="surfaceTooltip" hidden></div>
         </div>
 
         <div class="result-bar">
-          <div class="date-box">
-            <strong id="matchedDateValue">-</strong>
+          <div class="date-box" id="dateBox">
+            <strong id="matchedDateValue">該当する今後の日付: -</strong>
             <span id="matchedDateSub">-</span>
           </div>
           <div class="metric-box">
@@ -104,10 +106,10 @@
       </section>
 
       <section class="card ranking-card" id="rankingSection" hidden>
-        <h2 class="ranking-title" id="rankingTitle">実績トップ5船宿</h2>
+        <h2 class="ranking-title" id="rankingTitle">よく釣れている船宿 トップ5</h2>
         <ol class="ranking-list" id="rankingList"></ol>
       </section>
     </main>
-    <script src="./script.js?v=20261213-v4" type="module"></script>
+    <script src="./script.js?v=20261213-v5" type="module"></script>
   </body>
 </html>

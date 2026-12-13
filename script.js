@@ -1,4 +1,4 @@
-const APP_VERSION = "20261213-v4";
+const APP_VERSION = "20261213-v5";
 const SYNODIC_MONTH = 29.53058867;
 const YEAR_CYCLE_DAYS = 365.2425;
 const REFERENCE_NEW_MOON = Date.UTC(2000, 0, 6, 18, 14);
@@ -7,12 +7,13 @@ const WEEKDAYS_JA = ["日", "月", "火", "水", "木", "金", "土"];
 const state = {
   catalog: null,
   payloadCache: new Map(),
-  mode: "ship", // "ship" | "species"
+  mode: "species", // default: "species" | "ship"
   shipId: null,
   shipSpeciesId: null,
   aggSpeciesId: null,
   currentPayload: null,
   surfaceGeom: null,
+  lastCrosshair: null,
   baseYear: new Date().getFullYear(),
 };
 
@@ -59,6 +60,8 @@ function todayAnchor() {
   const d = now.getDate();
   return {
     year: y,
+    month: m,
+    day: d,
     dayOfYear: clamp(dayOfYearFromYmd(y, m, d), 1, 365),
     moonAge: Number(moonAgeForYmd(y, m, d).toFixed(1)),
   };
@@ -108,29 +111,33 @@ function heatColor(ratio) {
   return `rgb(${R},${G},${B})`;
 }
 
-/* ==================== Calendar Date Matcher ==================== */
-function findClosestCalendarDate(baseYear, targetDoy, targetMoonAge) {
-  const totalDays = daysInYear(baseYear);
-  const clampedTargetDoy = clamp(Math.round(targetDoy), 1, totalDays);
+/* ==================== Upcoming Calendar Date Matcher ==================== */
+function findNextMatchingDate(targetDoy, targetMoonAge) {
+  const today = todayAnchor();
+  const clampedTargetDoy = clamp(Math.round(targetDoy), 1, 365);
   const targetMoon = ((targetMoonAge % SYNODIC_MONTH) + SYNODIC_MONTH) % SYNODIC_MONTH;
 
   let best = null;
   let bestScore = Infinity;
 
-  for (let doy = 1; doy <= totalDays; doy += 1) {
-    const doyDiff = Math.abs(doy - clampedTargetDoy);
-    if (doyDiff > 30) continue;
-
-    const dt = new Date(Date.UTC(baseYear, 0, doy));
+  // Search upcoming 366 days starting from today so the returned date is always upcoming (>= today)
+  for (let offset = 0; offset <= 366; offset += 1) {
+    const dt = new Date(Date.UTC(today.year, today.month - 1, today.day + offset));
     const y = dt.getUTCFullYear();
     const m = dt.getUTCMonth() + 1;
     const d = dt.getUTCDate();
-    const age = moonAgeForYmd(y, m, d);
+    const doy = clamp(dayOfYearFromYmd(y, m, d), 1, 365);
 
+    const rawDoyDiff = Math.abs(doy - clampedTargetDoy);
+    const doyDiff = Math.min(rawDoyDiff, 365 - rawDoyDiff);
+    if (doyDiff > 18) continue;
+
+    const age = moonAgeForYmd(y, m, d);
     const rawMoonDiff = Math.abs(age - targetMoon);
     const moonDiff = Math.min(rawMoonDiff, SYNODIC_MONTH - rawMoonDiff);
-    const score = moonDiff * 6 + doyDiff * 0.15;
 
+    // Prioritize exact moon-age match, then seasonal proximity, with tiny bias toward sooner upcoming date
+    const score = moonDiff * 6 + doyDiff * 0.15 + offset * 0.0005;
     if (score < bestScore) {
       bestScore = score;
       best = {
@@ -138,8 +145,6 @@ function findClosestCalendarDate(baseYear, targetDoy, targetMoonAge) {
         month: m,
         day: d,
         weekday: WEEKDAYS_JA[dt.getUTCDay()],
-        doy,
-        offsetDays: doy - clampedTargetDoy,
         actualMoonAge: age,
       };
     }
@@ -306,6 +311,23 @@ function predictPayloadV2(raw, payload) {
   return { ...pred, probability: prob };
 }
 
+function bestMoonForSeason(payload, dayOfYear, seaTemp, airTemp, seaTempDelta7) {
+  let bestMoon = 0;
+  let bestVal = -Infinity;
+  for (let step = 0; step <= 59; step += 1) {
+    const moonAge = step * 0.5;
+    const res = predictPayloadV2(
+      { dayOfYear, seaTemp, airTemp, moonAge, seaTempDelta7 },
+      payload
+    );
+    if (res.predictedMax > bestVal) {
+      bestVal = res.predictedMax;
+      bestMoon = moonAge;
+    }
+  }
+  return bestMoon;
+}
+
 /* ==================== Sliders ==================== */
 function getSimInputs() {
   return {
@@ -341,6 +363,71 @@ function configureSlidersToToday(payload) {
 
   const dRange = fr.seaTempDelta7 || { min: -3.5, max: 3.5 };
   setSlider("deltaSlider", dRange.min, dRange.max, 0.2, Number(deltaDefault.toFixed(1)));
+}
+
+function applyBestMoonForSelectedSeason(payload) {
+  const doy = Number($("yearSlider").value);
+  const fr = payload.featureRanges;
+  const season = seasonDefaultsForDayOfYear(payload, doy);
+  const seaTemp = clamp(
+    Number((season ? season.seaTemp : Number($("seaSlider").value)).toFixed(1)),
+    fr.seaTemp.min,
+    fr.seaTemp.max
+  );
+  const airTemp = clamp(
+    Number((season ? season.airTemp : Number($("airSlider").value)).toFixed(1)),
+    fr.airTemp.min,
+    fr.airTemp.max
+  );
+  const dRange = fr.seaTempDelta7 || { min: -3.5, max: 3.5 };
+  const delta = clamp(
+    Number((season ? season.seaTempDelta7 : Number($("deltaSlider").value)).toFixed(1)),
+    dRange.min,
+    dRange.max
+  );
+
+  $("seaSlider").value = String(seaTemp);
+  $("airSlider").value = String(airTemp);
+  $("deltaSlider").value = String(delta);
+
+  const bestMoon = bestMoonForSeason(payload, doy, seaTemp, airTemp, delta);
+  $("moonSlider").value = String(bestMoon);
+}
+
+/* ==================== Connector Line (Heatmap Dot -> Date Box) ==================== */
+function drawConnectorLine() {
+  const svg = $("connectorSvg");
+  const card = $("mapCard");
+  const canvas = $("surfaceMap");
+  const dateBox = $("dateBox");
+  const pt = state.lastCrosshair;
+  if (!svg || !card || !canvas || !dateBox || !pt) return;
+
+  const cardRect = card.getBoundingClientRect();
+  const canvasRect = canvas.getBoundingClientRect();
+  const dateRect = dateBox.getBoundingClientRect();
+  if (!cardRect.width || !canvasRect.width || !dateRect.width) return;
+
+  const x1 = canvasRect.left - cardRect.left + (pt.cx / canvas.width) * canvasRect.width;
+  const y1 = canvasRect.top - cardRect.top + (pt.cy / canvas.height) * canvasRect.height;
+
+  const dateLeft = dateRect.left - cardRect.left;
+  const dateRight = dateRect.right - cardRect.left;
+  const x2 = clamp(x1, dateLeft + 18, dateRight - 18);
+  const y2 = dateRect.top - cardRect.top - 1;
+
+  // Gentle vertical-first elbow down from canvas bottom to date box
+  const canvasBottom = canvasRect.bottom - cardRect.top;
+  const c1y = Math.max(y1 + 18, canvasBottom - 2);
+  const c2y = Math.min(y2 - 6, canvasBottom + 4);
+  const d = `M ${x1.toFixed(1)} ${(y1 + 5).toFixed(1)} C ${x1.toFixed(1)} ${c1y.toFixed(1)}, ${x2.toFixed(1)} ${c2y.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+
+  svg.setAttribute("viewBox", `0 0 ${cardRect.width} ${cardRect.height}`);
+  svg.innerHTML = `
+    <path d="${d}" fill="none" stroke="rgba(255,255,255,0.88)" stroke-width="4" stroke-linecap="round" />
+    <path d="${d}" fill="none" stroke="#0284c7" stroke-width="2" stroke-dasharray="4 3" stroke-linecap="round" />
+    <polygon points="${(x2 - 4.5).toFixed(1)},${(y2 - 6).toFixed(1)} ${(x2 + 4.5).toFixed(1)},${(y2 - 6).toFixed(1)} ${x2.toFixed(1)},${(y2 + 1).toFixed(1)}" fill="#0284c7" />
+  `;
 }
 
 /* ==================== Heatmap Renderer ==================== */
@@ -502,6 +589,7 @@ function drawSurfaceMap(payload, inputs) {
   ctx.stroke();
 
   state.surfaceGeom = { padL, padT, plotW, plotH, seaMin, seaMax };
+  state.lastCrosshair = { cx, cy };
 }
 
 function updateSimulator() {
@@ -517,12 +605,15 @@ function updateSimulator() {
   setText("airValue", `${inputs.airTemp.toFixed(1)}℃`);
   setText("deltaValue", `${inputs.seaTempDelta7 >= 0 ? "+" : ""}${inputs.seaTempDelta7.toFixed(1)}℃`);
 
-  const matched = findClosestCalendarDate(state.baseYear, inputs.dayOfYear, inputs.moonAge);
+  const matched = findNextMatchingDate(inputs.dayOfYear, inputs.moonAge);
   if (matched) {
-    setText("matchedDateValue", `${matched.year}/${matched.month}/${matched.day}（${matched.weekday}）`);
+    setText(
+      "matchedDateValue",
+      `該当する今後の日付: ${matched.year}/${matched.month}/${matched.day}（${matched.weekday}）`
+    );
     setText("matchedDateSub", `月齢${matched.actualMoonAge.toFixed(1)}・${tideLabel(matched.actualMoonAge)}`);
   } else {
-    setText("matchedDateValue", "-");
+    setText("matchedDateValue", "該当する今後の日付: -");
     setText("matchedDateSub", "-");
   }
 
@@ -531,6 +622,7 @@ function updateSimulator() {
   setText("simProbability", fmtPct(pred.probability));
 
   drawSurfaceMap(payload, inputs);
+  requestAnimationFrame(drawConnectorLine);
 }
 
 /* ==================== Top 5 Ship Ranking ==================== */
@@ -657,7 +749,7 @@ function syncUrl() {
 }
 
 function setMode(mode, skipUrl = false) {
-  state.mode = mode === "species" ? "species" : "ship";
+  state.mode = mode === "ship" ? "ship" : "species";
   const isShip = state.mode === "ship";
 
   $("modeShipBtn").classList.toggle("is-active", isShip);
@@ -707,7 +799,15 @@ function bindEvents() {
     syncUrl();
   });
 
-  ["yearSlider", "moonSlider", "seaSlider", "airSlider", "deltaSlider"].forEach((id) => {
+  // Moving season slider auto-applies normal sea temp & best-catching moon age for that season
+  $("yearSlider").addEventListener("input", () => {
+    if (!state.currentPayload) return;
+    applyBestMoonForSelectedSeason(state.currentPayload);
+    updateSimulator();
+  });
+
+  // Individual sliders update independently
+  ["moonSlider", "seaSlider", "airSlider", "deltaSlider"].forEach((id) => {
     $(id).addEventListener("input", () => updateSimulator());
   });
 
@@ -734,6 +834,10 @@ function bindEvents() {
     openShipBySpeciesLabel(item.dataset.shipId, item.dataset.speciesLabel);
   });
 
+  window.addEventListener("resize", () => {
+    requestAnimationFrame(drawConnectorLine);
+  });
+
   // Heatmap hover tooltip & tap/click sync
   const canvas = $("surfaceMap");
   const tip = $("surfaceTooltip");
@@ -752,13 +856,13 @@ function bindEvents() {
     const seaTemp = Number((geom.seaMin + ry * (geom.seaMax - geom.seaMin)).toFixed(1));
     const inputs = { ...getSimInputs(), seaTemp, moonAge };
     const pred = predictPayloadV2(inputs, payload);
-    const matched = findClosestCalendarDate(state.baseYear, inputs.dayOfYear, moonAge);
-    const dateTxt = matched ? `${matched.month}/${matched.day}(${matched.weekday})` : "-";
+    const matched = findNextMatchingDate(inputs.dayOfYear, moonAge);
+    const dateTxt = matched ? `${matched.year}/${matched.month}/${matched.day}(${matched.weekday})` : "-";
 
     tip.hidden = false;
     tip.style.left = `${Math.min(rect.width - 190, Math.max(8, e.clientX - rect.left + 12))}px`;
     tip.style.top = `${Math.max(8, e.clientY - rect.top - 58)}px`;
-    tip.innerHTML = `${dateTxt} ・ 水温${seaTemp.toFixed(1)}℃ / 月齢${moonAge.toFixed(1)}<br>予測 ${fmtNum(pred.predictedMin)}〜${fmtNum(pred.predictedMax, payload.species.unit)} ・ Xデー ${fmtPct(pred.probability)}`;
+    tip.innerHTML = `今後の該当日 ${dateTxt}<br>水温${seaTemp.toFixed(1)}℃ / 月齢${moonAge.toFixed(1)} ・ 予測 ${fmtNum(pred.predictedMin)}〜${fmtNum(pred.predictedMax, payload.species.unit)}`;
 
     if (commit) {
       $("seaSlider").value = String(clamp(seaTemp, geom.seaMin, geom.seaMax));
@@ -783,13 +887,13 @@ async function main() {
 
   const params = new URLSearchParams(window.location.search);
   const qMode = params.get("mode") || params.get("view");
-  if (qMode === "species" || qMode === "aggregate") {
-    state.aggSpeciesId = params.get("species");
-    setMode("species", true);
-  } else {
+  if (qMode === "ship") {
     state.shipId = params.get("ship");
     state.shipSpeciesId = params.get("species");
     setMode("ship", true);
+  } else {
+    state.aggSpeciesId = params.get("species");
+    setMode("species", true);
   }
 }
 
