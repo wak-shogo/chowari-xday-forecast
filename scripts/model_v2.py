@@ -772,6 +772,7 @@ def run_v2_pipeline(gd, ship_contexts, today):
                 "probSum": prob14,
                 "seasonRatio": season_ratio_14,
             },
+            "currentSeaTemp": round(float(near14[0]["seaTemp"]), 1),
             "near30": {
                 "peakDate": peak30["date"],
                 "peakMax": peak30["predictedMax"],

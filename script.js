@@ -1,4 +1,4 @@
-const APP_VERSION = "20261213-v2";
+const APP_VERSION = "20261213-v2.1";
 const SYNODIC_MONTH = 29.53058867;
 const YEAR_CYCLE_DAYS = 365.2425;
 const COMPARE_PALETTE = [
@@ -67,6 +67,32 @@ function fmtNum(v, unit = "") {
 function phaseLabel(dayOfYear) {
   const d = new Date(2025, 0, clamp(Math.round(dayOfYear), 1, 365));
   return `${d.getMonth() + 1}/${d.getDate()}`;
+}
+
+function dayOfYearFromIso(iso) {
+  const [y, m, d] = iso.split("-").map(Number);
+  const dt = Date.UTC(y, m - 1, d);
+  const start = Date.UTC(y, 0, 1);
+  return Math.floor((dt - start) / 86400000) + 1;
+}
+
+function seaTempForDayOfYear(payload, dayOfYear) {
+  const preds = payload?.predictions;
+  if (!preds?.length) return null;
+  const target = clamp(Math.round(dayOfYear), 1, 365);
+  let best = null;
+  let bestDist = Infinity;
+  for (let i = 0; i < preds.length; i += 1) {
+    const doy = dayOfYearFromIso(preds[i].date);
+    const rawDiff = Math.abs(doy - target);
+    const dist = Math.min(rawDiff, 365 - rawDiff);
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = preds[i];
+      if (dist === 0) break;
+    }
+  }
+  return best ? Number(best.seaTemp) : null;
 }
 
 function tideLabel(moonAge) {
@@ -234,7 +260,7 @@ function estimateXDayProb(predictedMax, xDayModel) {
 }
 
 /* ==================== Mini Heatmap Renderer (Used in Now & Compare Cards) ==================== */
-function drawMiniHeatmap(canvas, hm, unit) {
+function drawMiniHeatmap(canvas, hm, unit, refSeaTemp = null) {
   const ctx = canvas.getContext("2d");
   const W = canvas.width;
   const H = canvas.height;
@@ -263,6 +289,36 @@ function drawMiniHeatmap(canvas, hm, unit) {
       const ratio = (val - hm.min) / span;
       ctx.fillStyle = heatColor(ratio);
       ctx.fillRect(padL + c * cw, y, Math.ceil(cw + 0.5), Math.ceil(ch + 0.5));
+    }
+  }
+
+  // Reference horizontal line for current season sea temperature
+  if (refSeaTemp != null && hm.seaAxis?.length >= 2) {
+    const seaLo = hm.seaAxis[0];
+    const seaHi = hm.seaAxis[hm.seaAxis.length - 1];
+    if (refSeaTemp >= seaLo && refSeaTemp <= seaHi) {
+      const ratioY = (refSeaTemp - seaLo) / Math.max(0.1, seaHi - seaLo);
+      const yLine = padT + (1 - ratioY) * plotH;
+      ctx.save();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.92)";
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(padL, yLine);
+      ctx.lineTo(padL + plotW, yLine);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      const lbl = `今 ${refSeaTemp.toFixed(1)}℃`;
+      ctx.font = "bold 9.5px sans-serif";
+      const tw = ctx.measureText(lbl).width + 8;
+      const ly = clamp(yLine - 8, padT + 2, padT + plotH - 16);
+      ctx.fillStyle = "rgba(11, 34, 57, 0.82)";
+      ctx.fillRect(padL + 3, ly, tw, 14);
+      ctx.fillStyle = "#7dd3fc";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(lbl, padL + 7, ly + 7);
+      ctx.restore();
     }
   }
 
@@ -328,7 +384,7 @@ function createOverviewCard(item, mode = "now") {
   `;
 
   const canvas = card.querySelector("canvas");
-  drawMiniHeatmap(canvas, item.heatmap, item.unit);
+  drawMiniHeatmap(canvas, item.heatmap, item.unit, item.currentSeaTemp);
 
   card.addEventListener("click", () => {
     openShipDetail(item.shipId, item.speciesId);
@@ -503,6 +559,31 @@ function drawMultiLineChart(canvas, seriesList, options) {
     });
     ctx.stroke();
   });
+
+  // Reference vertical line (e.g., current season sea temp)
+  if (options.refX && options.refX.value != null && options.refX.value >= xMin && options.refX.value <= xMax) {
+    const rx = toX(options.refX.value);
+    ctx.save();
+    ctx.strokeStyle = "#0b2239";
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.moveTo(rx, padT);
+    ctx.lineTo(rx, padT + plotH);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    const lbl = options.refX.label;
+    ctx.font = "bold 11px sans-serif";
+    const tw = ctx.measureText(lbl).width + 10;
+    const lx = clamp(rx - tw / 2, padL + 2, W - padR - tw - 2);
+    ctx.fillStyle = "rgba(11, 34, 57, 0.88)";
+    ctx.fillRect(lx, padT + 2, tw, 18);
+    ctx.fillStyle = "#7dd3fc";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(lbl, lx + 5, padT + 11);
+    ctx.restore();
+  }
 }
 
 function renderCompareView() {
@@ -522,7 +603,12 @@ function renderCompareView() {
 
   const seaSeries = items.map((it) => ({ name: it.shipName, points: it.seaCurve }));
   const moonSeries = items.map((it) => ({ name: it.shipName, points: it.moonCurve }));
-  drawMultiLineChart($("compareSeaChart"), seaSeries, { xUnit: "℃" });
+  const curTemps = items.map((it) => it.currentSeaTemp).filter((v) => v != null);
+  const avgCurTemp = curTemps.length ? curTemps.reduce((a, b) => a + b, 0) / curTemps.length : null;
+  drawMultiLineChart($("compareSeaChart"), seaSeries, {
+    xUnit: "℃",
+    refX: avgCurTemp != null ? { value: avgCurTemp, label: `今の水温目安 ${avgCurTemp.toFixed(1)}℃` } : null,
+  });
   drawMultiLineChart($("compareMoonChart"), moonSeries, { xUnit: "日", fixedX: [0, SYNODIC_MONTH], tideBands: true });
 
   const legendHtml = items
@@ -649,7 +735,7 @@ function renderInsightsCards(payload) {
   `;
 }
 
-function draw1DSeaCurve(payload) {
+function draw1DSeaCurve(payload, dayOfYear = null) {
   const canvas = $("seaCurveChart");
   const ctx = canvas.getContext("2d");
   const W = canvas.width;
@@ -663,9 +749,14 @@ function draw1DSeaCurve(payload) {
   const bestRange = payload.insights?.summary?.bestSeaTempRange;
   if (!curve.length) return;
 
-  setText("seaCurveMeta", `最適 ${bestRange[0]}〜${bestRange[1]}℃`);
+  const doy = dayOfYear != null ? dayOfYear : (Number($("yearSlider")?.value) || payload.simulatorContext?.dayOfYear || 180);
+  const normalSea = seaTempForDayOfYear(payload, doy);
+  setText(
+    "seaCurveMeta",
+    `最適 ${bestRange[0]}〜${bestRange[1]}℃${normalSea != null ? ` / ${phaseLabel(doy)}平年 ${normalSea.toFixed(1)}℃` : ""}`
+  );
 
-  const padL = 42, padR = 14, padT = 16, padB = 30;
+  const padL = 42, padR = 14, padT = 22, padB = 30;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
   const xMin = curve[0].x;
@@ -719,6 +810,31 @@ function draw1DSeaCurve(payload) {
     else ctx.lineTo(x, y);
   });
   ctx.stroke();
+
+  // Normal sea temperature vertical line for selected dayOfYear
+  if (normalSea != null && normalSea >= xMin && normalSea <= xMax) {
+    const rx = toX(normalSea);
+    ctx.save();
+    ctx.strokeStyle = "#0b2239";
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([5, 3]);
+    ctx.beginPath();
+    ctx.moveTo(rx, padT);
+    ctx.lineTo(rx, padT + plotH);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    const lbl = `${phaseLabel(doy)}平年 ${normalSea.toFixed(1)}℃`;
+    ctx.font = "bold 10.5px sans-serif";
+    const tw = ctx.measureText(lbl).width + 10;
+    const lx = clamp(rx - tw / 2, padL + 2, W - padR - tw - 2);
+    ctx.fillStyle = "rgba(11, 34, 57, 0.9)";
+    ctx.fillRect(lx, 3, tw, 17);
+    ctx.fillStyle = "#7dd3fc";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(lbl, lx + 5, 11.5);
+    ctx.restore();
+  }
 
   // X ticks
   ctx.fillStyle = "#64748b";
@@ -932,6 +1048,35 @@ function drawSurfaceMap(payload) {
     }
   }
 
+  // Normal sea temperature horizontal line for selected dayOfYear
+  const normalSea = seaTempForDayOfYear(payload, inputs.dayOfYear);
+  if (normalSea != null && normalSea >= seaMin && normalSea <= seaMax) {
+    const normY = padT + (1 - clamp((normalSea - seaMin) / Math.max(0.1, seaMax - seaMin), 0, 1)) * plotH;
+    ctx.save();
+    ctx.strokeStyle = "#7dd3fc";
+    ctx.lineWidth = 2.4;
+    ctx.setLineDash([8, 5]);
+    ctx.beginPath();
+    ctx.moveTo(padL, normY);
+    ctx.lineTo(padL + plotW, normY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    const lbl = `${phaseLabel(inputs.dayOfYear)}頃の平年水温 ${normalSea.toFixed(1)}℃`;
+    ctx.font = "bold 12px sans-serif";
+    const tw = ctx.measureText(lbl).width + 14;
+    const ly = clamp(normY - 24, padT + 4, padT + plotH - 24);
+    ctx.fillStyle = "rgba(11, 34, 57, 0.88)";
+    ctx.fillRect(padL + 10, ly, tw, 22);
+    ctx.strokeStyle = "rgba(125, 211, 252, 0.7)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(padL + 10, ly, tw, 22);
+    ctx.fillStyle = "#e0f2fe";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(lbl, padL + 17, ly + 11);
+    ctx.restore();
+  }
+
   // Current crosshair
   const curX = padL + clamp(inputs.moonAge / SYNODIC_MONTH, 0, 1) * plotW;
   const curY = padT + (1 - clamp((inputs.seaTemp - seaMin) / Math.max(0.1, seaMax - seaMin), 0, 1)) * plotH;
@@ -985,11 +1130,12 @@ function updateSimulator(redrawSurface = false) {
   if (!payload) return;
   const inputs = getSimInputs();
   const unit = payload.species.unit;
+  const normalSea = seaTempForDayOfYear(payload, inputs.dayOfYear);
 
   setText("seaValue", `${inputs.seaTemp.toFixed(1)}℃`);
   setText("moonValue", `${inputs.moonAge.toFixed(1)}日（${tideLabel(inputs.moonAge)}）`);
   setText("airValue", `${inputs.airTemp.toFixed(1)}℃`);
-  setText("yearValue", `${phaseLabel(inputs.dayOfYear)}頃`);
+  setText("yearValue", `${phaseLabel(inputs.dayOfYear)}頃${normalSea != null ? `（平年 ${normalSea.toFixed(1)}℃）` : ""}`);
   setText("deltaValue", `${inputs.seaTempDelta7 >= 0 ? "+" : ""}${inputs.seaTempDelta7.toFixed(1)}℃ / 週`);
 
   const res = predictPayloadV2(inputs, payload);
@@ -998,7 +1144,10 @@ function updateSimulator(redrawSurface = false) {
   setText("simMax", fmtNum(res.predictedMax, unit));
   setText("simHint", payload.modelMeta?.label || "専用モデル即時計算");
 
-  if (redrawSurface) drawSurfaceMap(payload);
+  if (redrawSurface) {
+    drawSurfaceMap(payload);
+    draw1DSeaCurve(payload, inputs.dayOfYear);
+  }
 }
 
 /* ==================== Annual Charts & YY Plot ==================== */
