@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-04-01 08:26 JST",
-  "today": "2026-04-01",
+  "generatedAt": "2026-12-13 11:34 東京 (標準時)",
+  "today": "2026-12-13",
   "ships": [
     {
       "id": "00307",
@@ -13,33 +13,49 @@
           "id": "8da213faed93",
           "label": "タチウオ",
           "unit": "匹",
-          "positiveDays": 30,
-          "tripDays": 30,
+          "positiveDays": 45,
+          "tripDays": 45,
           "file": "data/payloads/00307-8da213faed93.json"
-        },
-        {
-          "id": "97ca582102ed",
-          "label": "マゴチ",
-          "unit": "匹",
-          "positiveDays": 20,
-          "tripDays": 20,
-          "file": "data/payloads/00307-97ca582102ed.json"
         },
         {
           "id": "e78d7dd0b4d2",
           "label": "マダイ",
           "unit": "匹",
-          "positiveDays": 16,
-          "tripDays": 16,
+          "positiveDays": 29,
+          "tripDays": 29,
           "file": "data/payloads/00307-e78d7dd0b4d2.json"
+        },
+        {
+          "id": "97ca582102ed",
+          "label": "マゴチ",
+          "unit": "匹",
+          "positiveDays": 27,
+          "tripDays": 27,
+          "file": "data/payloads/00307-97ca582102ed.json"
         },
         {
           "id": "7569c6156b43",
           "label": "ヤリイカ",
           "unit": "匹",
+          "positiveDays": 22,
+          "tripDays": 22,
+          "file": "data/payloads/00307-7569c6156b43.json"
+        },
+        {
+          "id": "fd949369b5bc",
+          "label": "アジ",
+          "unit": "匹",
+          "positiveDays": 19,
+          "tripDays": 19,
+          "file": "data/payloads/00307-fd949369b5bc.json"
+        },
+        {
+          "id": "bc73ef351416",
+          "label": "トラフグ",
+          "unit": "匹",
           "positiveDays": 13,
           "tripDays": 13,
-          "file": "data/payloads/00307-7569c6156b43.json"
+          "file": "data/payloads/00307-bc73ef351416.json"
         },
         {
           "id": "69f28217b4f1",
@@ -58,20 +74,20 @@
           "file": "data/payloads/00307-edfac8ae9837.json"
         },
         {
-          "id": "fd949369b5bc",
-          "label": "アジ",
+          "id": "ed20b7d38f36",
+          "label": "モンゴウイカ",
           "unit": "匹",
-          "positiveDays": 10,
-          "tripDays": 10,
-          "file": "data/payloads/00307-fd949369b5bc.json"
+          "positiveDays": 11,
+          "tripDays": 11,
+          "file": "data/payloads/00307-ed20b7d38f36.json"
         },
         {
-          "id": "bc73ef351416",
-          "label": "トラフグ",
+          "id": "caabd145da2d",
+          "label": "カワハギ",
           "unit": "匹",
-          "positiveDays": 9,
-          "tripDays": 9,
-          "file": "data/payloads/00307-bc73ef351416.json"
+          "positiveDays": 8,
+          "tripDays": 8,
+          "file": "data/payloads/00307-caabd145da2d.json"
         },
         {
           "id": "a70de04b4edc",
@@ -82,12 +98,20 @@
           "file": "data/payloads/00307-a70de04b4edc.json"
         },
         {
-          "id": "caabd145da2d",
-          "label": "カワハギ",
+          "id": "ecc76f61300b",
+          "label": "アコウダイ",
           "unit": "匹",
           "positiveDays": 6,
           "tripDays": 6,
-          "file": "data/payloads/00307-caabd145da2d.json"
+          "file": "data/payloads/00307-ecc76f61300b.json"
+        },
+        {
+          "id": "cfbc066ba42a",
+          "label": "シロギス",
+          "unit": "匹",
+          "positiveDays": 4,
+          "tripDays": 4,
+          "file": "data/payloads/00307-cfbc066ba42a.json"
         }
       ]
     },
@@ -102,49 +126,81 @@
           "id": "d414c8da78ca",
           "label": "イサキ",
           "unit": "匹",
-          "positiveDays": 23,
-          "tripDays": 23,
+          "positiveDays": 60,
+          "tripDays": 60,
           "file": "data/payloads/00296-d414c8da78ca.json"
-        },
-        {
-          "id": "8545d07384df",
-          "label": "イナダ",
-          "unit": "匹",
-          "positiveDays": 15,
-          "tripDays": 15,
-          "file": "data/payloads/00296-8545d07384df.json"
         },
         {
           "id": "b21cbad6f0b8",
           "label": "アジ",
           "unit": "匹",
-          "positiveDays": 13,
-          "tripDays": 13,
+          "positiveDays": 34,
+          "tripDays": 34,
           "file": "data/payloads/00296-b21cbad6f0b8.json"
         },
         {
           "id": "a9a8a36dce4e",
           "label": "カワハギ",
           "unit": "匹",
-          "positiveDays": 11,
-          "tripDays": 11,
+          "positiveDays": 26,
+          "tripDays": 26,
           "file": "data/payloads/00296-a9a8a36dce4e.json"
-        },
-        {
-          "id": "5f27ba89a120",
-          "label": "アマダイ",
-          "unit": "匹",
-          "positiveDays": 7,
-          "tripDays": 7,
-          "file": "data/payloads/00296-5f27ba89a120.json"
         },
         {
           "id": "eeea38cf345c",
           "label": "メジナ",
           "unit": "匹",
-          "positiveDays": 6,
-          "tripDays": 6,
+          "positiveDays": 18,
+          "tripDays": 18,
           "file": "data/payloads/00296-eeea38cf345c.json"
+        },
+        {
+          "id": "8545d07384df",
+          "label": "イナダ",
+          "unit": "匹",
+          "positiveDays": 16,
+          "tripDays": 16,
+          "file": "data/payloads/00296-8545d07384df.json"
+        },
+        {
+          "id": "5f27ba89a120",
+          "label": "アマダイ",
+          "unit": "匹",
+          "positiveDays": 11,
+          "tripDays": 11,
+          "file": "data/payloads/00296-5f27ba89a120.json"
+        },
+        {
+          "id": "dd2714633d2e",
+          "label": "ヒラメ",
+          "unit": "匹",
+          "positiveDays": 8,
+          "tripDays": 8,
+          "file": "data/payloads/00296-dd2714633d2e.json"
+        },
+        {
+          "id": "1fe65bc665d7",
+          "label": "アカハタ",
+          "unit": "匹",
+          "positiveDays": 7,
+          "tripDays": 7,
+          "file": "data/payloads/00296-1fe65bc665d7.json"
+        },
+        {
+          "id": "082388d3e8a6",
+          "label": "カサゴ",
+          "unit": "匹",
+          "positiveDays": 7,
+          "tripDays": 7,
+          "file": "data/payloads/00296-082388d3e8a6.json"
+        },
+        {
+          "id": "af877395da3d",
+          "label": "マダイ",
+          "unit": "匹",
+          "positiveDays": 5,
+          "tripDays": 5,
+          "file": "data/payloads/00296-af877395da3d.json"
         },
         {
           "id": "776d6d4d6bf6",
@@ -155,12 +211,12 @@
           "file": "data/payloads/00296-776d6d4d6bf6.json"
         },
         {
-          "id": "af877395da3d",
-          "label": "マダイ",
+          "id": "321ce2680d62",
+          "label": "ショゴ",
           "unit": "匹",
           "positiveDays": 4,
           "tripDays": 4,
-          "file": "data/payloads/00296-af877395da3d.json"
+          "file": "data/payloads/00296-321ce2680d62.json"
         },
         {
           "id": "5d4e8067f34a",
@@ -183,57 +239,81 @@
           "id": "4c971074fe85",
           "label": "アジ",
           "unit": "匹",
-          "positiveDays": 45,
-          "tripDays": 45,
+          "positiveDays": 94,
+          "tripDays": 94,
           "file": "data/payloads/00300-4c971074fe85.json"
         },
         {
           "id": "02cbd246265b",
           "label": "タチウオ",
           "unit": "匹",
-          "positiveDays": 44,
-          "tripDays": 44,
+          "positiveDays": 79,
+          "tripDays": 79,
           "file": "data/payloads/00300-02cbd246265b.json"
-        },
-        {
-          "id": "580aba397da4",
-          "label": "カワハギ",
-          "unit": "匹",
-          "positiveDays": 24,
-          "tripDays": 24,
-          "file": "data/payloads/00300-580aba397da4.json"
         },
         {
           "id": "ec7802d9eb92",
           "label": "シロギス",
           "unit": "匹",
-          "positiveDays": 22,
-          "tripDays": 22,
+          "positiveDays": 46,
+          "tripDays": 46,
           "file": "data/payloads/00300-ec7802d9eb92.json"
         },
         {
-          "id": "56ff906f47f5",
-          "label": "アマダイ",
+          "id": "580aba397da4",
+          "label": "カワハギ",
           "unit": "匹",
-          "positiveDays": 8,
-          "tripDays": 8,
-          "file": "data/payloads/00300-56ff906f47f5.json"
+          "positiveDays": 44,
+          "tripDays": 44,
+          "file": "data/payloads/00300-580aba397da4.json"
         },
         {
           "id": "ec785c6eaad0",
           "label": "マゴチ",
           "unit": "匹",
-          "positiveDays": 6,
-          "tripDays": 6,
+          "positiveDays": 30,
+          "tripDays": 30,
           "file": "data/payloads/00300-ec785c6eaad0.json"
         },
         {
           "id": "892c5644f8e1",
           "label": "マダイ",
           "unit": "匹",
+          "positiveDays": 20,
+          "tripDays": 20,
+          "file": "data/payloads/00300-892c5644f8e1.json"
+        },
+        {
+          "id": "a00a129eff44",
+          "label": "サワラ",
+          "unit": "匹",
+          "positiveDays": 15,
+          "tripDays": 15,
+          "file": "data/payloads/00300-a00a129eff44.json"
+        },
+        {
+          "id": "56ff906f47f5",
+          "label": "アマダイ",
+          "unit": "匹",
+          "positiveDays": 10,
+          "tripDays": 10,
+          "file": "data/payloads/00300-56ff906f47f5.json"
+        },
+        {
+          "id": "fcdc99aa6aa6",
+          "label": "イナダ",
+          "unit": "匹",
           "positiveDays": 5,
           "tripDays": 5,
-          "file": "data/payloads/00300-892c5644f8e1.json"
+          "file": "data/payloads/00300-fcdc99aa6aa6.json"
+        },
+        {
+          "id": "c0dbcab28fc7",
+          "label": "ワラサ",
+          "unit": "匹",
+          "positiveDays": 5,
+          "tripDays": 5,
+          "file": "data/payloads/00300-c0dbcab28fc7.json"
         }
       ]
     },
@@ -248,24 +328,24 @@
           "id": "c7b50fb6ced7",
           "label": "タチウオ",
           "unit": "匹",
-          "positiveDays": 17,
-          "tripDays": 17,
+          "positiveDays": 23,
+          "tripDays": 23,
           "file": "data/payloads/00703-c7b50fb6ced7.json"
         },
         {
           "id": "7f40b945473a",
           "label": "アジ",
           "unit": "匹",
-          "positiveDays": 15,
-          "tripDays": 15,
+          "positiveDays": 21,
+          "tripDays": 21,
           "file": "data/payloads/00703-7f40b945473a.json"
         },
         {
           "id": "1eb57ee246c9",
           "label": "トラフグ",
           "unit": "匹",
-          "positiveDays": 4,
-          "tripDays": 4,
+          "positiveDays": 6,
+          "tripDays": 6,
           "file": "data/payloads/00703-1eb57ee246c9.json"
         }
       ]
@@ -281,41 +361,49 @@
           "id": "8ef0bf54451e",
           "label": "マダイ",
           "unit": "匹",
-          "positiveDays": 28,
-          "tripDays": 28,
+          "positiveDays": 67,
+          "tripDays": 67,
           "file": "data/payloads/01580-8ef0bf54451e.json"
-        },
-        {
-          "id": "fdcf45ec7094",
-          "label": "タコ",
-          "unit": "匹",
-          "positiveDays": 9,
-          "tripDays": 9,
-          "file": "data/payloads/01580-fdcf45ec7094.json"
         },
         {
           "id": "a8f77cbcadf0",
           "label": "アジ",
           "unit": "匹",
-          "positiveDays": 7,
-          "tripDays": 7,
+          "positiveDays": 19,
+          "tripDays": 19,
           "file": "data/payloads/01580-a8f77cbcadf0.json"
         },
         {
-          "id": "b6a5bb6256a9",
-          "label": "アオリイカ",
+          "id": "fdcf45ec7094",
+          "label": "タコ",
           "unit": "匹",
-          "positiveDays": 5,
-          "tripDays": 5,
-          "file": "data/payloads/01580-b6a5bb6256a9.json"
+          "positiveDays": 15,
+          "tripDays": 15,
+          "file": "data/payloads/01580-fdcf45ec7094.json"
         },
         {
           "id": "0df0bbc76b6b",
           "label": "アマダイ",
           "unit": "匹",
+          "positiveDays": 7,
+          "tripDays": 7,
+          "file": "data/payloads/01580-0df0bbc76b6b.json"
+        },
+        {
+          "id": "b6a5bb6256a9",
+          "label": "アオリイカ",
+          "unit": "匹",
+          "positiveDays": 6,
+          "tripDays": 6,
+          "file": "data/payloads/01580-b6a5bb6256a9.json"
+        },
+        {
+          "id": "249ce2b204e1",
+          "label": "カサゴ",
+          "unit": "匹",
           "positiveDays": 4,
           "tripDays": 4,
-          "file": "data/payloads/01580-0df0bbc76b6b.json"
+          "file": "data/payloads/01580-249ce2b204e1.json"
         }
       ]
     },
@@ -327,99 +415,123 @@
       "catchUrl": "https://www.chowari.jp/ship/00297/catch/",
       "species": [
         {
-          "id": "7d7eddaf1250",
-          "label": "イナダ",
-          "unit": "匹",
-          "positiveDays": 23,
-          "tripDays": 23,
-          "file": "data/payloads/00297-7d7eddaf1250.json"
-        },
-        {
           "id": "01232f14d822",
           "label": "アマダイ",
           "unit": "匹",
-          "positiveDays": 22,
-          "tripDays": 22,
+          "positiveDays": 57,
+          "tripDays": 57,
           "file": "data/payloads/00297-01232f14d822.json"
         },
         {
           "id": "d1dc7b4cca53",
           "label": "カワハギ",
           "unit": "匹",
-          "positiveDays": 18,
-          "tripDays": 18,
+          "positiveDays": 51,
+          "tripDays": 51,
           "file": "data/payloads/00297-d1dc7b4cca53.json"
         },
         {
           "id": "123cf369ad55",
           "label": "アジ",
           "unit": "匹",
-          "positiveDays": 16,
-          "tripDays": 16,
+          "positiveDays": 47,
+          "tripDays": 47,
           "file": "data/payloads/00297-123cf369ad55.json"
         },
         {
           "id": "e986de83f75b",
           "label": "フグ",
           "unit": "匹",
-          "positiveDays": 14,
-          "tripDays": 14,
+          "positiveDays": 32,
+          "tripDays": 32,
           "file": "data/payloads/00297-e986de83f75b.json"
-        },
-        {
-          "id": "2fa81fc2c8d7",
-          "label": "マダコ",
-          "unit": "匹",
-          "positiveDays": 12,
-          "tripDays": 12,
-          "file": "data/payloads/00297-2fa81fc2c8d7.json"
-        },
-        {
-          "id": "2a95f79b0bfa",
-          "label": "シロアマダイ",
-          "unit": "匹",
-          "positiveDays": 11,
-          "tripDays": 11,
-          "file": "data/payloads/00297-2a95f79b0bfa.json"
         },
         {
           "id": "b14eb371f2ad",
           "label": "ハナダイ",
           "unit": "匹",
-          "positiveDays": 10,
-          "tripDays": 10,
+          "positiveDays": 26,
+          "tripDays": 26,
           "file": "data/payloads/00297-b14eb371f2ad.json"
-        },
-        {
-          "id": "12311f361ead",
-          "label": "マダイ",
-          "unit": "匹",
-          "positiveDays": 8,
-          "tripDays": 8,
-          "file": "data/payloads/00297-12311f361ead.json"
         },
         {
           "id": "1722afa8f32d",
           "label": "イトヨリ",
           "unit": "匹",
-          "positiveDays": 6,
-          "tripDays": 6,
+          "positiveDays": 25,
+          "tripDays": 25,
           "file": "data/payloads/00297-1722afa8f32d.json"
+        },
+        {
+          "id": "7d7eddaf1250",
+          "label": "イナダ",
+          "unit": "匹",
+          "positiveDays": 25,
+          "tripDays": 25,
+          "file": "data/payloads/00297-7d7eddaf1250.json"
+        },
+        {
+          "id": "12311f361ead",
+          "label": "マダイ",
+          "unit": "匹",
+          "positiveDays": 20,
+          "tripDays": 20,
+          "file": "data/payloads/00297-12311f361ead.json"
+        },
+        {
+          "id": "2fa81fc2c8d7",
+          "label": "マダコ",
+          "unit": "匹",
+          "positiveDays": 17,
+          "tripDays": 17,
+          "file": "data/payloads/00297-2fa81fc2c8d7.json"
+        },
+        {
+          "id": "ee19602e2f7e",
+          "label": "サバ",
+          "unit": "匹",
+          "positiveDays": 16,
+          "tripDays": 16,
+          "file": "data/payloads/00297-ee19602e2f7e.json"
+        },
+        {
+          "id": "2a95f79b0bfa",
+          "label": "シロアマダイ",
+          "unit": "匹",
+          "positiveDays": 16,
+          "tripDays": 16,
+          "file": "data/payloads/00297-2a95f79b0bfa.json"
+        },
+        {
+          "id": "4f3af0e11027",
+          "label": "トラフグ",
+          "unit": "匹",
+          "positiveDays": 9,
+          "tripDays": 9,
+          "file": "data/payloads/00297-4f3af0e11027.json"
         },
         {
           "id": "a1eea0f47f7b",
           "label": "カンパチ",
           "unit": "匹",
-          "positiveDays": 5,
-          "tripDays": 5,
+          "positiveDays": 8,
+          "tripDays": 8,
           "file": "data/payloads/00297-a1eea0f47f7b.json"
+        },
+        {
+          "id": "00a57ecd2056",
+          "label": "クロダイ",
+          "unit": "匹",
+          "positiveDays": 6,
+          "tripDays": 6,
+          "file": "data/payloads/00297-00a57ecd2056.json"
         },
         {
           "id": "8d7efaca03a2",
           "label": "カイワリ",
           "unit": "匹",
-          "positiveDays": 4,
-          "tripDays": 4,
+          "positiveDays": 5,
+          "tripDays": 5,
           "file": "data/payloads/00297-8d7efaca03a2.json"
         }
       ]
@@ -435,40 +547,40 @@
           "id": "1f6951b0ae97",
           "label": "アジ",
           "unit": "匹",
-          "positiveDays": 25,
-          "tripDays": 25,
+          "positiveDays": 44,
+          "tripDays": 44,
           "file": "data/payloads/00836-1f6951b0ae97.json"
         },
         {
           "id": "ec6c750d12bf",
           "label": "タチウオ",
           "unit": "匹",
-          "positiveDays": 18,
-          "tripDays": 18,
+          "positiveDays": 38,
+          "tripDays": 38,
           "file": "data/payloads/00836-ec6c750d12bf.json"
         },
         {
           "id": "7dfe43d1e503",
           "label": "マダイ",
           "unit": "匹",
-          "positiveDays": 13,
-          "tripDays": 13,
+          "positiveDays": 33,
+          "tripDays": 33,
           "file": "data/payloads/00836-7dfe43d1e503.json"
         },
         {
           "id": "15d8142e300c",
           "label": "クロダイ",
           "unit": "匹",
-          "positiveDays": 8,
-          "tripDays": 8,
+          "positiveDays": 9,
+          "tripDays": 9,
           "file": "data/payloads/00836-15d8142e300c.json"
         },
         {
           "id": "6c24a2a0fe8f",
           "label": "イサキ",
           "unit": "匹",
-          "positiveDays": 4,
-          "tripDays": 4,
+          "positiveDays": 8,
+          "tripDays": 8,
           "file": "data/payloads/00836-6c24a2a0fe8f.json"
         }
       ]
@@ -484,25 +596,50 @@
           "id": "2e345587ee6c",
           "label": "アジ",
           "unit": "匹",
-          "positiveDays": 25,
-          "tripDays": 25,
+          "positiveDays": 53,
+          "tripDays": 53,
           "file": "data/payloads/00007-2e345587ee6c.json"
         },
         {
           "id": "5fed4093d120",
           "label": "シロギス",
           "unit": "匹",
-          "positiveDays": 21,
-          "tripDays": 21,
+          "positiveDays": 43,
+          "tripDays": 43,
           "file": "data/payloads/00007-5fed4093d120.json"
         },
         {
           "id": "1c1928aabee2",
           "label": "タチウオ",
           "unit": "匹",
-          "positiveDays": 9,
-          "tripDays": 9,
+          "positiveDays": 19,
+          "tripDays": 19,
           "file": "data/payloads/00007-1c1928aabee2.json"
+        },
+        {
+          "id": "83bbcce19346",
+          "label": "マコガレイ",
+          "unit": "匹",
+          "positiveDays": 4,
+          "tripDays": 4,
+          "file": "data/payloads/00007-83bbcce19346.json"
+        }
+      ]
+    },
+    {
+      "id": "maneimaru",
+      "name": "萬栄丸",
+      "location": "千葉県館山市洲崎栄ノ浦港",
+      "homeUrl": "https://www.maneimaru.jp/",
+      "catchUrl": "https://www.maneimaru.jp/",
+      "species": [
+        {
+          "id": "2e9f0701349a",
+          "label": "トラフグ",
+          "unit": "匹",
+          "positiveDays": 121,
+          "tripDays": 122,
+          "file": "data/payloads/maneimaru-2e9f0701349a.json"
         }
       ]
     },
@@ -514,36 +651,36 @@
       "catchUrl": "https://www.chowari.jp/ship/00834/catch/",
       "species": [
         {
+          "id": "80e6b1432ce7",
+          "label": "マダイ",
+          "unit": "匹",
+          "positiveDays": 24,
+          "tripDays": 24,
+          "file": "data/payloads/00834-80e6b1432ce7.json"
+        },
+        {
           "id": "6b6fd8702770",
           "label": "フグ",
           "unit": "匹",
-          "positiveDays": 13,
-          "tripDays": 13,
+          "positiveDays": 22,
+          "tripDays": 22,
           "file": "data/payloads/00834-6b6fd8702770.json"
-        },
-        {
-          "id": "8b6146f8c31b",
-          "label": "マアジ",
-          "unit": "匹",
-          "positiveDays": 11,
-          "tripDays": 11,
-          "file": "data/payloads/00834-8b6146f8c31b.json"
         },
         {
           "id": "adb20ced91d0",
           "label": "トラフグ",
           "unit": "匹",
-          "positiveDays": 8,
-          "tripDays": 8,
+          "positiveDays": 18,
+          "tripDays": 18,
           "file": "data/payloads/00834-adb20ced91d0.json"
         },
         {
-          "id": "80e6b1432ce7",
-          "label": "マダイ",
+          "id": "8b6146f8c31b",
+          "label": "マアジ",
           "unit": "匹",
-          "positiveDays": 7,
-          "tripDays": 7,
-          "file": "data/payloads/00834-80e6b1432ce7.json"
+          "positiveDays": 17,
+          "tripDays": 17,
+          "file": "data/payloads/00834-8b6146f8c31b.json"
         }
       ]
     },
@@ -558,32 +695,32 @@
           "id": "717a88f21ff6",
           "label": "アジ",
           "unit": "匹",
-          "positiveDays": 55,
-          "tripDays": 55,
+          "positiveDays": 113,
+          "tripDays": 113,
           "file": "data/payloads/00150-717a88f21ff6.json"
         },
         {
           "id": "e08eaf7858f5",
           "label": "イシモチ",
           "unit": "匹",
-          "positiveDays": 29,
-          "tripDays": 29,
+          "positiveDays": 57,
+          "tripDays": 57,
           "file": "data/payloads/00150-e08eaf7858f5.json"
         },
         {
           "id": "71ebee71292e",
           "label": "シロギス",
           "unit": "匹",
-          "positiveDays": 23,
-          "tripDays": 23,
+          "positiveDays": 37,
+          "tripDays": 37,
           "file": "data/payloads/00150-71ebee71292e.json"
         },
         {
           "id": "0f5dcdabe026",
           "label": "タチウオ",
           "unit": "匹",
-          "positiveDays": 14,
-          "tripDays": 14,
+          "positiveDays": 24,
+          "tripDays": 24,
           "file": "data/payloads/00150-0f5dcdabe026.json"
         }
       ]
@@ -599,8 +736,8 @@
           "id": "22daf1465c72",
           "label": "アジ",
           "unit": "匹",
-          "positiveDays": 37,
-          "tripDays": 37,
+          "positiveDays": 64,
+          "tripDays": 64,
           "file": "data/payloads/00689-22daf1465c72.json"
         }
       ]
@@ -608,7 +745,7 @@
     {
       "id": "ichiroumaru",
       "name": "鴨居一郎丸",
-      "location": "鴨居・久里浜沖",
+      "location": "鴨居・大貫・下浦沖",
       "homeUrl": "https://www.ichiroumaru.jp/",
       "catchUrl": "https://www.ichiroumaru.jp/result/",
       "species": [
@@ -616,58 +753,49 @@
           "id": "e19382dcdfbf",
           "label": "ふぐ",
           "unit": "匹",
-          "positiveDays": 223,
-          "tripDays": 223,
+          "positiveDays": 435,
+          "tripDays": 435,
           "file": "data/payloads/ichiroumaru-e19382dcdfbf.json"
-        },
-        {
-          "id": "17b6f4cc3c42",
-          "label": "アジ",
-          "unit": "匹",
-          "positiveDays": 113,
-          "tripDays": 113,
-          "file": "data/payloads/ichiroumaru-17b6f4cc3c42.json"
         },
         {
           "id": "ccd11ccd6757",
           "label": "タチウオ",
           "unit": "匹",
-          "positiveDays": 113,
-          "tripDays": 113,
+          "positiveDays": 242,
+          "tripDays": 242,
           "file": "data/payloads/ichiroumaru-ccd11ccd6757.json"
+        },
+        {
+          "id": "17b6f4cc3c42",
+          "label": "アジ",
+          "unit": "匹",
+          "positiveDays": 241,
+          "tripDays": 241,
+          "file": "data/payloads/ichiroumaru-17b6f4cc3c42.json"
         },
         {
           "id": "9a0289261d65",
           "label": "トラフグ",
           "unit": "匹",
-          "positiveDays": 97,
-          "tripDays": 97,
+          "positiveDays": 197,
+          "tripDays": 197,
           "file": "data/payloads/ichiroumaru-9a0289261d65.json"
         },
         {
           "id": "1dc2bcc3219d",
           "label": "カワハギ",
           "unit": "匹",
-          "positiveDays": 72,
-          "tripDays": 72,
+          "positiveDays": 126,
+          "tripDays": 126,
           "file": "data/payloads/ichiroumaru-1dc2bcc3219d.json"
-        }
-      ]
-    },
-    {
-      "id": "maneimaru",
-      "name": "萬栄丸",
-      "location": "千葉県館山市洲崎栄ノ浦港",
-      "homeUrl": "https://www.maneimaru.jp/",
-      "catchUrl": "https://www.maneimaru.jp/",
-      "species": [
+        },
         {
-          "id": "2e9f0701349a",
-          "label": "トラフグ",
+          "id": "9a826b792f77",
+          "label": "とらふぐ",
           "unit": "匹",
-          "positiveDays": 58,
-          "tripDays": 59,
-          "file": "data/payloads/maneimaru-2e9f0701349a.json"
+          "positiveDays": 5,
+          "tripDays": 5,
+          "file": "data/payloads/ichiroumaru-9a826b792f77.json"
         }
       ]
     }
@@ -678,8 +806,8 @@
       "label": "アジ",
       "unit": "匹",
       "shipCount": 11,
-      "positiveDays": 361,
-      "tripDays": 361,
+      "positiveDays": 749,
+      "tripDays": 749,
       "file": "data/payloads/aggregate-9c3136e8781b.json"
     },
     {
@@ -687,8 +815,8 @@
       "label": "タチウオ",
       "unit": "匹",
       "shipCount": 7,
-      "positiveDays": 245,
-      "tripDays": 245,
+      "positiveDays": 470,
+      "tripDays": 470,
       "file": "data/payloads/aggregate-97289060dfba.json"
     },
     {
@@ -696,98 +824,116 @@
       "label": "マダイ",
       "unit": "匹",
       "shipCount": 7,
-      "positiveDays": 81,
-      "tripDays": 81,
+      "positiveDays": 198,
+      "tripDays": 198,
       "file": "data/payloads/aggregate-e7c6d295d5dc.json"
+    },
+    {
+      "id": "c0d09864662f",
+      "label": "トラフグ",
+      "unit": "匹",
+      "shipCount": 6,
+      "positiveDays": 364,
+      "tripDays": 365,
+      "file": "data/payloads/aggregate-c0d09864662f.json"
     },
     {
       "id": "1738d4886a5d",
       "label": "カワハギ",
       "unit": "匹",
       "shipCount": 5,
-      "positiveDays": 131,
-      "tripDays": 131,
+      "positiveDays": 255,
+      "tripDays": 255,
       "file": "data/payloads/aggregate-1738d4886a5d.json"
     },
     {
-      "id": "c0d09864662f",
-      "label": "トラフグ",
+      "id": "6db9aea043be",
+      "label": "シロギス",
       "unit": "匹",
       "shipCount": 4,
-      "positiveDays": 118,
-      "tripDays": 118,
-      "file": "data/payloads/aggregate-c0d09864662f.json"
+      "positiveDays": 130,
+      "tripDays": 130,
+      "file": "data/payloads/aggregate-6db9aea043be.json"
     },
     {
       "id": "31e65f657986",
       "label": "アマダイ",
       "unit": "匹",
       "shipCount": 4,
-      "positiveDays": 41,
-      "tripDays": 41,
+      "positiveDays": 85,
+      "tripDays": 85,
       "file": "data/payloads/aggregate-31e65f657986.json"
-    },
-    {
-      "id": "6db9aea043be",
-      "label": "シロギス",
-      "unit": "匹",
-      "shipCount": 3,
-      "positiveDays": 66,
-      "tripDays": 66,
-      "file": "data/payloads/aggregate-6db9aea043be.json"
     },
     {
       "id": "30b81079a238",
       "label": "イサキ",
       "unit": "匹",
       "shipCount": 3,
-      "positiveDays": 34,
-      "tripDays": 34,
+      "positiveDays": 75,
+      "tripDays": 75,
       "file": "data/payloads/aggregate-30b81079a238.json"
     },
     {
       "id": "fecceed99d43",
       "label": "イナダ",
       "unit": "匹",
-      "shipCount": 2,
-      "positiveDays": 38,
-      "tripDays": 38,
+      "shipCount": 3,
+      "positiveDays": 46,
+      "tripDays": 46,
       "file": "data/payloads/aggregate-fecceed99d43.json"
-    },
-    {
-      "id": "ee3afc700d33",
-      "label": "フグ",
-      "unit": "匹",
-      "shipCount": 2,
-      "positiveDays": 27,
-      "tripDays": 27,
-      "file": "data/payloads/aggregate-ee3afc700d33.json"
     },
     {
       "id": "fdbad719f522",
       "label": "マゴチ",
       "unit": "匹",
       "shipCount": 2,
-      "positiveDays": 26,
-      "tripDays": 26,
+      "positiveDays": 57,
+      "tripDays": 57,
       "file": "data/payloads/aggregate-fdbad719f522.json"
+    },
+    {
+      "id": "ee3afc700d33",
+      "label": "フグ",
+      "unit": "匹",
+      "shipCount": 2,
+      "positiveDays": 54,
+      "tripDays": 54,
+      "file": "data/payloads/aggregate-ee3afc700d33.json"
     },
     {
       "id": "c6cd0a03fe8b",
       "label": "マダコ",
       "unit": "匹",
       "shipCount": 2,
-      "positiveDays": 24,
-      "tripDays": 24,
+      "positiveDays": 29,
+      "tripDays": 29,
       "file": "data/payloads/aggregate-c6cd0a03fe8b.json"
+    },
+    {
+      "id": "294fc52c4b7b",
+      "label": "クロダイ",
+      "unit": "匹",
+      "shipCount": 2,
+      "positiveDays": 15,
+      "tripDays": 15,
+      "file": "data/payloads/aggregate-294fc52c4b7b.json"
+    },
+    {
+      "id": "cf28bd5c577c",
+      "label": "カサゴ",
+      "unit": "匹",
+      "shipCount": 2,
+      "positiveDays": 11,
+      "tripDays": 11,
+      "file": "data/payloads/aggregate-cf28bd5c577c.json"
     },
     {
       "id": "f4fdfb513949",
       "label": "ふぐ",
       "unit": "匹",
       "shipCount": 1,
-      "positiveDays": 223,
-      "tripDays": 223,
+      "positiveDays": 435,
+      "tripDays": 435,
       "file": "data/payloads/aggregate-f4fdfb513949.json"
     },
     {
@@ -795,27 +941,90 @@
       "label": "イシモチ",
       "unit": "匹",
       "shipCount": 1,
-      "positiveDays": 29,
-      "tripDays": 29,
+      "positiveDays": 57,
+      "tripDays": 57,
       "file": "data/payloads/aggregate-249ff8d34fe7.json"
+    },
+    {
+      "id": "d29533e50a07",
+      "label": "ハナダイ",
+      "unit": "匹",
+      "shipCount": 1,
+      "positiveDays": 26,
+      "tripDays": 26,
+      "file": "data/payloads/aggregate-d29533e50a07.json"
+    },
+    {
+      "id": "75da9ed42db7",
+      "label": "イトヨリ",
+      "unit": "匹",
+      "shipCount": 1,
+      "positiveDays": 25,
+      "tripDays": 25,
+      "file": "data/payloads/aggregate-75da9ed42db7.json"
     },
     {
       "id": "29dbfe203541",
       "label": "ヤリイカ",
       "unit": "匹",
       "shipCount": 1,
-      "positiveDays": 13,
-      "tripDays": 13,
+      "positiveDays": 22,
+      "tripDays": 22,
       "file": "data/payloads/aggregate-29dbfe203541.json"
+    },
+    {
+      "id": "42f636a7d133",
+      "label": "メジナ",
+      "unit": "匹",
+      "shipCount": 1,
+      "positiveDays": 18,
+      "tripDays": 18,
+      "file": "data/payloads/aggregate-42f636a7d133.json"
+    },
+    {
+      "id": "b7ef0245626c",
+      "label": "マアジ",
+      "unit": "匹",
+      "shipCount": 1,
+      "positiveDays": 17,
+      "tripDays": 17,
+      "file": "data/payloads/aggregate-b7ef0245626c.json"
+    },
+    {
+      "id": "a73abd68853f",
+      "label": "サバ",
+      "unit": "匹",
+      "shipCount": 1,
+      "positiveDays": 16,
+      "tripDays": 16,
+      "file": "data/payloads/aggregate-a73abd68853f.json"
     },
     {
       "id": "ea96c925d13c",
       "label": "シロアマダイ",
       "unit": "匹",
       "shipCount": 1,
-      "positiveDays": 11,
-      "tripDays": 11,
+      "positiveDays": 16,
+      "tripDays": 16,
       "file": "data/payloads/aggregate-ea96c925d13c.json"
+    },
+    {
+      "id": "ebb85805d1e8",
+      "label": "サワラ",
+      "unit": "匹",
+      "shipCount": 1,
+      "positiveDays": 15,
+      "tripDays": 15,
+      "file": "data/payloads/aggregate-ebb85805d1e8.json"
+    },
+    {
+      "id": "6691ccec74cb",
+      "label": "タコ",
+      "unit": "匹",
+      "shipCount": 1,
+      "positiveDays": 15,
+      "tripDays": 15,
+      "file": "data/payloads/aggregate-6691ccec74cb.json"
     },
     {
       "id": "ae21a0eff7d0",
@@ -827,40 +1036,31 @@
       "file": "data/payloads/aggregate-ae21a0eff7d0.json"
     },
     {
-      "id": "b7ef0245626c",
-      "label": "マアジ",
+      "id": "06dd391b167a",
+      "label": "モンゴウイカ",
       "unit": "匹",
       "shipCount": 1,
       "positiveDays": 11,
       "tripDays": 11,
-      "file": "data/payloads/aggregate-b7ef0245626c.json"
+      "file": "data/payloads/aggregate-06dd391b167a.json"
     },
     {
-      "id": "d29533e50a07",
-      "label": "ハナダイ",
-      "unit": "匹",
-      "shipCount": 1,
-      "positiveDays": 10,
-      "tripDays": 10,
-      "file": "data/payloads/aggregate-d29533e50a07.json"
-    },
-    {
-      "id": "6691ccec74cb",
-      "label": "タコ",
-      "unit": "匹",
-      "shipCount": 1,
-      "positiveDays": 9,
-      "tripDays": 9,
-      "file": "data/payloads/aggregate-6691ccec74cb.json"
-    },
-    {
-      "id": "294fc52c4b7b",
-      "label": "クロダイ",
+      "id": "844479710925",
+      "label": "カンパチ",
       "unit": "匹",
       "shipCount": 1,
       "positiveDays": 8,
       "tripDays": 8,
-      "file": "data/payloads/aggregate-294fc52c4b7b.json"
+      "file": "data/payloads/aggregate-844479710925.json"
+    },
+    {
+      "id": "06f578294ad7",
+      "label": "ヒラメ",
+      "unit": "匹",
+      "shipCount": 1,
+      "positiveDays": 8,
+      "tripDays": 8,
+      "file": "data/payloads/aggregate-06f578294ad7.json"
     }
   ]
 }

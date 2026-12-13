@@ -4,6 +4,7 @@ import hashlib
 import html
 import json
 import math
+import os
 import random
 import re
 import time as time_module
@@ -45,7 +46,7 @@ DEFAULT_SHIP_IDS = [
     "00689",
     "01580",
 ]
-TRAINING_DAYS = 365
+TRAINING_DAYS = 730
 FORECAST_DAYS = 365
 WEATHER_HISTORY_DAYS = 365 * 3
 FORECAST_API_DAYS = 14
@@ -207,33 +208,140 @@ MEASUREMENT_UNIT_PATTERN = r"[^\d\s/・,，。、()（）]+"
 COUNT_MEASUREMENT_UNITS = {"匹", "杯", "尾", "本", "枚", "羽", "人"}
 
 
+_FETCH_STATE = {
+    "sleep_min": 1.2,
+    "sleep_max": 2.2,
+    "proxies": [],
+    "bad_proxies": set(),
+    "proxy_cursor": 0,
+    "cache_dir": None,
+    "use_cache": True,
+    "last_scrape_ts": 0.0,
+}
+
+SCRAPE_HOSTS = {"www.chowari.jp", "www.ichiroumaru.jp", "www.maneimaru.jp"}
+
+
 def parse_args():
     parser = argparse.ArgumentParser()
     parser.add_argument("--today", type=str, default=None)
     parser.add_argument("--ship", action="append", dest="ships", default=None)
+    parser.add_argument("--sleep-min", type=float, default=1.2)
+    parser.add_argument("--sleep-max", type=float, default=2.2)
+    parser.add_argument("--proxy-list-url", type=str, default=os.environ.get("CHOWARI_PROXY_LIST_URL"))
+    parser.add_argument("--no-cache", action="store_true")
     return parser.parse_args()
+
+
+def configure_fetcher(args, today):
+    _FETCH_STATE["sleep_min"] = max(0.0, args.sleep_min)
+    _FETCH_STATE["sleep_max"] = max(_FETCH_STATE["sleep_min"], args.sleep_max)
+    _FETCH_STATE["use_cache"] = not args.no_cache
+    if _FETCH_STATE["use_cache"]:
+        cache_dir = ROOT / ".cache" / "http" / today.isoformat()
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        _FETCH_STATE["cache_dir"] = cache_dir
+    else:
+        _FETCH_STATE["cache_dir"] = None
+
+    proxies = []
+    if args.proxy_list_url:
+        req = urllib.request.Request(args.proxy_list_url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=20) as response:
+            raw = response.read().decode("utf-8", "ignore")
+        for line in raw.splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            parts = line.split(":")
+            if len(parts) == 4:
+                host, port, user, pwd = parts
+                proxies.append(f"http://{user}:{pwd}@{host}:{port}")
+            elif line.startswith(("http://", "https://")):
+                proxies.append(line)
+        print(f"[fetch] loaded {len(proxies)} proxies for chowari.jp", flush=True)
+    _FETCH_STATE["proxies"] = proxies
+    _FETCH_STATE["bad_proxies"] = set()
+    _FETCH_STATE["proxy_cursor"] = 0
+
+
+def _pick_next_proxy():
+    proxies = _FETCH_STATE["proxies"]
+    if not proxies:
+        return None, None
+    bad = _FETCH_STATE["bad_proxies"]
+    if len(bad) >= len(proxies):
+        bad.clear()
+    n = len(proxies)
+    for _ in range(n):
+        idx = _FETCH_STATE["proxy_cursor"] % n
+        _FETCH_STATE["proxy_cursor"] += 1
+        if idx not in bad:
+            return idx, proxies[idx]
+    return 0, proxies[0]
 
 
 def fetch_text(url, params=None):
     if params:
         url = f"{url}?{urllib.parse.urlencode(params)}"
+
+    cache_path = None
+    if _FETCH_STATE["use_cache"] and _FETCH_STATE["cache_dir"] is not None:
+        key = hashlib.sha256(url.encode("utf-8")).hexdigest()
+        cache_path = _FETCH_STATE["cache_dir"] / f"{key}.txt"
+        if cache_path.exists():
+            return cache_path.read_text(encoding="utf-8")
+
+    host = urllib.parse.urlparse(url).netloc.lower()
+    use_proxy = (host == "www.chowari.jp") and bool(_FETCH_STATE["proxies"])
+    is_scrape = host in SCRAPE_HOSTS
+
+    max_attempts = max(6, len(_FETCH_STATE["proxies"])) if use_proxy else 4
     last_error = None
-    for attempt in range(4):
+    for attempt in range(max_attempts):
+        if is_scrape and _FETCH_STATE["sleep_max"] > 0:
+            now = time_module.monotonic()
+            delay = random.uniform(_FETCH_STATE["sleep_min"], _FETCH_STATE["sleep_max"])
+            elapsed = now - _FETCH_STATE["last_scrape_ts"]
+            if _FETCH_STATE["last_scrape_ts"] > 0 and elapsed < delay:
+                time_module.sleep(delay - elapsed)
+            _FETCH_STATE["last_scrape_ts"] = time_module.monotonic()
+
         request = urllib.request.Request(
             url,
             headers={
-                "User-Agent": "Mozilla/5.0",
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
                 "X-Requested-With": "XMLHttpRequest",
             },
         )
+        proxy_idx = None
         try:
-            with urllib.request.urlopen(request, timeout=30) as response:
-                return response.read().decode("utf-8", "ignore")
+            if use_proxy:
+                proxy_idx, proxy_url = _pick_next_proxy()
+                opener = urllib.request.build_opener(
+                    urllib.request.ProxyHandler({"http": proxy_url, "https": proxy_url})
+                )
+                with opener.open(request, timeout=25) as response:
+                    text = response.read().decode("utf-8", "ignore")
+            else:
+                with urllib.request.urlopen(request, timeout=30) as response:
+                    text = response.read().decode("utf-8", "ignore")
+            if cache_path is not None:
+                cache_path.write_text(text, encoding="utf-8")
+            return text
         except Exception as error:
             last_error = error
-            if attempt == 3:
+            if use_proxy and proxy_idx is not None:
+                err_str = str(error)
+                if "402" in err_str or "407" in err_str or "403" in err_str:
+                    _FETCH_STATE["bad_proxies"].add(proxy_idx)
+                print(
+                    f"[fetch] retry {attempt + 1}/{max_attempts} via proxy#{proxy_idx} for {url}: {type(error).__name__}",
+                    flush=True,
+                )
+            if attempt == max_attempts - 1:
                 raise
-            time_module.sleep(0.7 * (2**attempt))
+            time_module.sleep(0.7 * (2 ** min(attempt, 3)))
     raise last_error
 
 
@@ -2772,18 +2880,22 @@ def write_outputs(catalog, payloads):
 def main():
     args = parse_args()
     today = date.fromisoformat(args.today) if args.today else date.today()
+    configure_fetcher(args, today)
     ship_ids = args.ships or DEFAULT_SHIP_IDS
 
     training_start = today - timedelta(days=TRAINING_DAYS - 1)
     weather_history_start = today - timedelta(days=WEATHER_HISTORY_DAYS - 1)
     archive_end = today - timedelta(days=1)
     forecast_end = today + timedelta(days=min(FORECAST_API_DAYS, FORECAST_DAYS))
+    print(f"[start] today={today.isoformat()} training={training_start.isoformat()}..{today.isoformat()} ships={len(ship_ids)}", flush=True)
 
     ship_contexts = []
 
-    for ship_id in ship_ids:
+    for idx, ship_id in enumerate(ship_ids, 1):
+        print(f"[ship {idx}/{len(ship_ids)}] fetching {ship_id}...", flush=True)
         ship_meta = parse_ship_meta(ship_id)
         daily_reports = collect_ship_reports(ship_meta, training_start, today)
+        print(f"[ship {idx}/{len(ship_ids)}] {ship_meta['name']} ({ship_id}): {len(daily_reports)} daily reports", flush=True)
         if len(daily_reports) < MIN_VALIDATION_ROWS:
             raise RuntimeError(f"Not enough daily reports were collected for ship {ship_id}.")
 
@@ -2834,10 +2946,13 @@ def main():
             }
         )
 
+    print("[train] building contexts and selecting global model...", flush=True)
     ship_species_contexts, model_space = build_ship_species_contexts(ship_contexts)
     global_model_config = select_global_model_config(ship_species_contexts, model_space)
+    print(f"[train] selected model: {global_model_config['id']} ({len(ship_species_contexts)} contexts)", flush=True)
     ship_evaluations, aggregate_evaluations = build_global_evaluations(ship_species_contexts, global_model_config)
     global_training_rows = [row for context in ship_species_contexts for row in context["modelRows"]]
+    print(f"[train] fitting final global model on {len(global_training_rows)} rows...", flush=True)
     global_model = fit_global_model(
         global_training_rows,
         global_model_config,
@@ -2877,6 +2992,7 @@ def main():
         "aggregateSpecies": aggregate_catalog_entries,
     }
     write_outputs(catalog, all_payloads)
+    print(f"[done] wrote {len(all_payloads)} payloads and catalog.json", flush=True)
 
 
 if __name__ == "__main__":
