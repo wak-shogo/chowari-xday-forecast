@@ -34,21 +34,26 @@ SYNODIC_MONTH = 29.53058867
 YEAR_CYCLE_DAYS = 365.2425
 REFERENCE_NEW_MOON = datetime(2000, 1, 6, 18, 14, tzinfo=timezone.utc)
 
-DEFAULT_SHIP_IDS = [
-    "00296",
-    "00297",
-    "ichiroumaru",
-    "maneimaru",
-    "00007",
-    "00834",
-    "00307",
-    "00300",
-    "00150",
-    "00836",
-    "00703",
-    "00689",
-    "01580",
-]
+TOKYO_SAGAMI_SHIPS_PATH = Path(__file__).resolve().parent / "tokyo_sagami_ships.json"
+DEFAULT_SHIP_IDS = (
+    json.loads(TOKYO_SAGAMI_SHIPS_PATH.read_text(encoding="utf-8"))
+    if TOKYO_SAGAMI_SHIPS_PATH.exists()
+    else [
+        "00296",
+        "00297",
+        "ichiroumaru",
+        "maneimaru",
+        "00007",
+        "00834",
+        "00307",
+        "00300",
+        "00150",
+        "00836",
+        "00703",
+        "00689",
+        "01580",
+    ]
+)
 TRAINING_DAYS = 730
 FORECAST_DAYS = 365
 WEATHER_HISTORY_DAYS = 365 * 3
@@ -294,6 +299,13 @@ def fetch_text(url, params=None):
         cache_path = _FETCH_STATE["cache_dir"] / f"{key}.txt"
         if cache_path.exists():
             return cache_path.read_text(encoding="utf-8")
+        # Reuse recent historical cache (e.g. 2026-12-13) for past months & ship metadata
+        if "open-meteo.com" not in url and "2612" not in url:
+            prev_cache = ROOT / ".cache" / "http" / "2026-12-13" / f"{key}.txt"
+            if prev_cache.exists():
+                text = prev_cache.read_text(encoding="utf-8")
+                cache_path.write_text(text, encoding="utf-8")
+                return text
 
     host = urllib.parse.urlparse(url).netloc.lower()
     use_proxy = (host == "www.chowari.jp") and bool(_FETCH_STATE["proxies"])
@@ -3003,61 +3015,75 @@ def main():
     print(f"[start] today={today.isoformat()} training={training_start.isoformat()}..{today.isoformat()} ships={len(ship_ids)}", flush=True)
 
     ship_contexts = []
+    skipped_ships = []
 
     for idx, ship_id in enumerate(ship_ids, 1):
         print(f"[ship {idx}/{len(ship_ids)}] fetching {ship_id}...", flush=True)
-        ship_meta = parse_ship_meta(ship_id)
-        daily_reports = collect_ship_reports(ship_meta, training_start, today)
-        print(f"[ship {idx}/{len(ship_ids)}] {ship_meta['name']} ({ship_id}): {len(daily_reports)} daily reports", flush=True)
-        if len(daily_reports) < MIN_VALIDATION_ROWS:
-            raise RuntimeError(f"Not enough daily reports were collected for ship {ship_id}.")
+        try:
+            ship_meta = parse_ship_meta(ship_id)
+            daily_reports = collect_ship_reports(ship_meta, training_start, today)
+            print(f"[ship {idx}/{len(ship_ids)}] {ship_meta['name']} ({ship_id}): {len(daily_reports)} daily reports", flush=True)
+            if len(daily_reports) < MIN_VALIDATION_ROWS:
+                print(f"[skip] {ship_meta['name']} ({ship_id}): only {len(daily_reports)} daily reports (< {MIN_VALIDATION_ROWS})", flush=True)
+                skipped_ships.append((ship_id, f"reports={len(daily_reports)}"))
+                continue
 
-        air_archive = fetch_open_meteo_daily(
-            OPEN_METEO_ARCHIVE,
-            ship_meta["latitude"],
-            ship_meta["longitude"],
-            weather_history_start,
-            archive_end,
-            ["temperature_2m_mean"],
-        )
-        sea_archive = fetch_open_meteo_daily(
-            OPEN_METEO_MARINE,
-            ship_meta["latitude"],
-            ship_meta["longitude"],
-            weather_history_start,
-            archive_end,
-            ["sea_surface_temperature_mean"],
-        )
-        archive_map = combine_feature_sources(air_archive, sea_archive)
+            # Quantize coordinates to 0.05 deg (~5km) so nearby ports share cached Open-Meteo calls
+            q_lat = round(ship_meta["latitude"] * 20) / 20.0
+            q_lon = round(ship_meta["longitude"] * 20) / 20.0
 
-        air_forecast = fetch_open_meteo_daily_safe(
-            OPEN_METEO_FORECAST,
-            ship_meta["latitude"],
-            ship_meta["longitude"],
-            today,
-            forecast_end,
-            ["temperature_2m_mean"],
-        )
-        sea_forecast = fetch_open_meteo_daily_safe(
-            OPEN_METEO_MARINE,
-            ship_meta["latitude"],
-            ship_meta["longitude"],
-            today,
-            forecast_end,
-            ["sea_surface_temperature_mean"],
-        )
-        forecast_map = combine_feature_sources(air_forecast, sea_forecast)
-        climatology = build_climatology(archive_map)
+            air_archive = fetch_open_meteo_daily(
+                OPEN_METEO_ARCHIVE,
+                q_lat,
+                q_lon,
+                weather_history_start,
+                archive_end,
+                ["temperature_2m_mean"],
+            )
+            sea_archive = fetch_open_meteo_daily(
+                OPEN_METEO_MARINE,
+                q_lat,
+                q_lon,
+                weather_history_start,
+                archive_end,
+                ["sea_surface_temperature_mean"],
+            )
+            archive_map = combine_feature_sources(air_archive, sea_archive)
 
-        ship_contexts.append(
-            {
-                "ship_meta": ship_meta,
-                "daily_reports": daily_reports,
-                "archive_map": archive_map,
-                "forecast_map": forecast_map,
-                "climatology": climatology,
-            }
-        )
+            air_forecast = fetch_open_meteo_daily_safe(
+                OPEN_METEO_FORECAST,
+                q_lat,
+                q_lon,
+                today,
+                forecast_end,
+                ["temperature_2m_mean"],
+            )
+            sea_forecast = fetch_open_meteo_daily_safe(
+                OPEN_METEO_MARINE,
+                q_lat,
+                q_lon,
+                today,
+                forecast_end,
+                ["sea_surface_temperature_mean"],
+            )
+            forecast_map = combine_feature_sources(air_forecast, sea_forecast)
+            climatology = build_climatology(archive_map)
+
+            ship_contexts.append(
+                {
+                    "ship_meta": ship_meta,
+                    "daily_reports": daily_reports,
+                    "archive_map": archive_map,
+                    "forecast_map": forecast_map,
+                    "climatology": climatology,
+                }
+            )
+        except Exception as exc:
+            print(f"[skip] {ship_id}: {exc}", flush=True)
+            skipped_ships.append((ship_id, str(exc)))
+            continue
+
+    print(f"[summary] collected {len(ship_contexts)} active ships, skipped {len(skipped_ships)}", flush=True)
 
     import sys
     import model_v2
