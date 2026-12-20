@@ -835,52 +835,88 @@ def run_v2_pipeline(gd, ship_contexts, today):
         all_rows.sort(key=lambda r: (r["date"], r["shipId"]))
         agg_eval = compute_eval_metrics(agg_yy)
 
-        # Average future predictions across member ship models
+        # Train ONE single ship-independent pooled model on all rows of this species
+        X_agg = np.array([r["vec"] for r in all_rows], dtype=float)
+        y_min_agg = np.log1p([r["catchMin"] for r in all_rows])
+        y_max_agg = np.log1p([r["catchMax"] for r in all_rows])
+
+        # Cap RBF kernel support points to 300 evenly spaced rows so JSON stays ~65KB & JS runs at 60fps
+        if len(all_rows) > 300:
+            k_idx = np.linspace(0, len(all_rows) - 1, 300, dtype=int)
+            X_k, y_min_k, y_max_k = X_agg[k_idx], y_min_agg[k_idx], y_max_agg[k_idx]
+        else:
+            X_k, y_min_k, y_max_k = X_agg, y_min_agg, y_max_agg
+
+        agg_model = _fit_hybrid_internal(X_k, y_min_k, y_max_k, X_k, y_min_k, y_max_k, seed=5000 + len(aggregate_catalog))
+        # Re-fit GBDT on ALL rows (full dataset) and remove duplicate sp kernel since loc == sp
+        if len(all_rows) > 300 and agg_model.get("gbr_max") is not None:
+            from sklearn.ensemble import GradientBoostingRegressor
+            gbr_min_full = GradientBoostingRegressor(
+                n_estimators=40, max_depth=3, learning_rate=0.07,
+                min_samples_leaf=max(5, len(all_rows) // 100), subsample=0.8,
+                random_state=5000 + len(aggregate_catalog),
+            )
+            gbr_max_full = GradientBoostingRegressor(
+                n_estimators=40, max_depth=3, learning_rate=0.07,
+                min_samples_leaf=max(5, len(all_rows) // 100), subsample=0.8,
+                random_state=5100 + len(aggregate_catalog),
+            )
+            gbr_min_full.fit(X_agg, y_min_agg)
+            gbr_max_full.fit(X_agg, y_max_agg)
+            agg_model["gbr_min"] = gbr_min_full
+            agg_model["gbr_max"] = gbr_max_full
+        agg_model["alpha"] = 1.0
+        agg_model["Z_sp"] = agg_model["Z_loc"][:1]
+        agg_model["y_min_sp"] = agg_model["y_min_loc"][:1]
+        agg_model["y_max_sp"] = agg_model["y_max_loc"][:1]
+        agg_model["ceiling_min"] = float(np.percentile([r["catchMin"] for r in all_rows], 98) * 1.15)
+        agg_model["ceiling_max"] = float(np.percentile([r["catchMax"] for r in all_rows], 98) * 1.15)
+
+        # Compute future 365-day predictions using the single pooled species model
         future_days = []
         cur = future_start
         while cur <= future_end:
             future_days.append(cur)
             cur += timedelta(days=1)
 
-        per_ship_preds = []
-        for ctx, _ in items:
-            m = ship_models[ctx["contextKey"]]
-            src = ctx["sourceContext"]
-            amap, fmap, clim = src["archive_map"], src["forecast_map"], src["climatology"]
-            vecs, metas = [], []
-            for d in future_days:
+        # Average daily weather/seaTemp across member ships' areas
+        mean_vecs = []
+        mean_metas = []
+        for d in future_days:
+            airs, seas, d7s, srcs = [], [], [], []
+            for ctx, _ in items:
+                src = ctx["sourceContext"]
+                amap, fmap, clim = src["archive_map"], src["forecast_map"], src["climatology"]
                 resolved, source = gd.resolve_prediction_feature(d, amap, fmap, clim)
-                air_t = resolved["temperature_2m_mean"]
-                sea_t = resolved["sea_surface_temperature_mean"]
-                moon_a = gd.moon_age_for(d)
-                doy = d.timetuple().tm_yday
-                delta7 = resolve_sea_temp_delta7(d, sea_t, amap, fmap, clim)
-                vecs.append(build_raw_feature_vec(air_t, sea_t, moon_a, doy, delta7))
-                metas.append((air_t, sea_t, delta7, source))
-            pm, px = predict_hybrid_batch(vecs, m)
-            per_ship_preds.append((pm, px, metas))
+                airs.append(resolved["temperature_2m_mean"])
+                seas.append(resolved["sea_surface_temperature_mean"])
+                d7s.append(resolve_sea_temp_delta7(d, resolved["sea_surface_temperature_mean"], amap, fmap, clim))
+                srcs.append(source)
+            air_t = sum(airs) / len(airs)
+            sea_t = sum(seas) / len(seas)
+            delta7 = sum(d7s) / len(d7s)
+            moon_a = gd.moon_age_for(d)
+            doy = d.timetuple().tm_yday
+            mean_vecs.append(build_raw_feature_vec(air_t, sea_t, moon_a, doy, delta7))
+            mean_metas.append((air_t, sea_t, delta7, moon_a, Counter(srcs).most_common(1)[0][0]))
 
+        agg_pm, agg_px = predict_hybrid_batch(mean_vecs, agg_model)
         agg_season_activity = compute_season_activity(all_rows)
         future_predictions = []
         for i, d in enumerate(future_days):
             act = agg_season_activity[min(365, d.timetuple().tm_yday) - 1]
-            p_mins = [float(sp[0][i]) * act for sp in per_ship_preds]
-            p_maxs = [float(sp[1][i]) * act for sp in per_ship_preds]
-            airs = [sp[2][i][0] for sp in per_ship_preds]
-            seas = [sp[2][i][1] for sp in per_ship_preds]
-            d7s = [sp[2][i][2] for sp in per_ship_preds]
-            srcs = Counter(sp[2][i][3] for sp in per_ship_preds)
+            air_t, sea_t, delta7, moon_a, src_lbl = mean_metas[i]
             prior_day = gd.same_day_last_year(d)
             obs_rows = observed_by_date.get(prior_day, [])
             future_predictions.append({
                 "date": d.isoformat(),
-                "predictedMin": round(sum(p_mins) / len(p_mins), 2),
-                "predictedMax": round(sum(p_maxs) / len(p_maxs), 2),
-                "airTemp": round(sum(airs) / len(airs), 2),
-                "seaTemp": round(sum(seas) / len(seas), 2),
-                "seaTempDelta7": round(sum(d7s) / len(d7s), 2),
-                "moonAge": round(gd.moon_age_for(d), 2),
-                "featureSource": srcs.most_common(1)[0][0],
+                "predictedMin": round(float(agg_pm[i]) * act, 2),
+                "predictedMax": round(float(agg_px[i]) * act, 2),
+                "airTemp": round(float(air_t), 2),
+                "seaTemp": round(float(sea_t), 2),
+                "seaTempDelta7": round(float(delta7), 2),
+                "moonAge": round(float(moon_a), 2),
+                "featureSource": src_lbl,
                 "observedDate": prior_day.isoformat() if obs_rows else None,
                 "observedMin": gd.average_rows(obs_rows, "catchMin") if obs_rows else None,
                 "observedMax": gd.average_rows(obs_rows, "catchMax") if obs_rows else None,
@@ -890,12 +926,10 @@ def run_v2_pipeline(gd, ship_contexts, today):
                 "probability": 0.0,
             })
 
-        # Residual sigma from pooled yyPoints
-        if agg_yy:
-            agg_res = [p["actualMax"] - p["predictedMax"] for p in agg_yy]
-            max_sigma = round(max(0.75, math.sqrt(sum(e * e for e in agg_res) / len(agg_res))), 4)
-        else:
-            max_sigma = 2.0
+        # Residual sigma from pooled single model
+        _, agg_fit_max = predict_hybrid_batch(X_agg, agg_model)
+        agg_res = [r["catchMax"] - float(p) for r, p in zip(all_rows, agg_fit_max)]
+        max_sigma = round(max(0.75, math.sqrt(sum(e * e for e in agg_res) / max(1, len(agg_res)))), 4)
 
         maxima_samples = gd.build_xday_distribution(
             future_predictions,
@@ -907,17 +941,7 @@ def run_v2_pipeline(gd, ship_contexts, today):
         default_point = top_days[0] if top_days else future_predictions[0]
         ranking.sort(key=lambda item: (-item["averageMax"], -item["averageCenter"], -item["positiveDays"], item["shipName"]))
 
-        # Ensemble prediction function for aggregate insights
-        member_models = [ship_models[ctx["contextKey"]] for ctx, _ in items]
-        def agg_predict_fn(X_b, mlist=member_models):
-            mins, maxs = [], []
-            for m in mlist:
-                pm, px = predict_hybrid_batch(X_b, m)
-                mins.append(pm)
-                maxs.append(px)
-            return np.mean(mins, axis=0), np.mean(maxs, axis=0)
-
-        agg_insights = extract_insights(all_rows, future_predictions, agg_predict_fn, sp_unit)
+        agg_insights = extract_insights(all_rows, future_predictions, lambda X_b, m=agg_model: predict_hybrid_batch(X_b, m), sp_unit)
 
         all_air = [r["airTemp"] for r in all_rows] + [p["airTemp"] for p in future_predictions]
         all_sea = [r["seaTemp"] for r in all_rows] + [p["seaTemp"] for p in future_predictions]
@@ -933,13 +957,13 @@ def run_v2_pipeline(gd, ship_contexts, today):
         payload = {
             "generatedAt": generated_at,
             "today": today.isoformat(),
-            "scope": {"mode": "aggregate", "label": "魚種統合 (船宿モデルアンサンブル)"},
+            "scope": {"mode": "aggregate", "label": "魚種統合モデル (船宿横断)"},
             "ship": None,
             "aggregate": {
                 "shipCount": len(ranking),
                 "ranking": ranking,
-                "memberModels": [serialize_hybrid_model(m) for m in member_models],
             },
+            "model": serialize_hybrid_model(agg_model),
             "species": {"id": sp_id, "label": sp_name, "unit": sp_unit},
             "trainingRange": {"from": all_rows[0]["date"].isoformat(), "to": all_rows[-1]["date"].isoformat()},
             "forecastRange": {"from": future_start.isoformat(), "to": future_end.isoformat()},
@@ -965,8 +989,8 @@ def run_v2_pipeline(gd, ship_contexts, today):
             "featureRanges": feature_ranges,
             "evaluation": agg_eval,
             "modelMeta": {
-                "kind": "aggregate_ensemble_v2",
-                "label": f"{len(member_models)}船宿 専用モデル統合",
+                "kind": "species_pooled_v2",
+                "label": f"{len(ranking)}船宿 統合単一モデル",
             },
             "seasonActivity": agg_season_activity,
             "insights": agg_insights,

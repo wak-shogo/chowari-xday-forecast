@@ -1,4 +1,4 @@
-const APP_VERSION = "20261220-v9";
+const APP_VERSION = "20261220-v10";
 const SYNODIC_MONTH = 29.53058867;
 const YEAR_CYCLE_DAYS = 365.2425;
 const REFERENCE_NEW_MOON = Date.UTC(2000, 0, 6, 18, 14);
@@ -282,10 +282,16 @@ function predictSingleV2(rawVec, model) {
   const bw = model.bw;
   const alpha = model.alpha;
   const [kMinLoc, kMaxLoc] = rbfPredictPair(zq, k.locZ, k.locMin, k.locMax, bw);
-  const [kMinSp, kMaxSp] = rbfPredictPair(zq, k.spZ, k.spMin, k.spMax, bw * 1.1);
+  let kMin = kMinLoc;
+  let kMax = kMaxLoc;
+  if (alpha < 0.999 && k.spZ?.length) {
+    const [kMinSp, kMaxSp] = rbfPredictPair(zq, k.spZ, k.spMin, k.spMax, bw * 1.1);
+    kMin = alpha * kMinLoc + (1 - alpha) * kMinSp;
+    kMax = alpha * kMaxLoc + (1 - alpha) * kMaxSp;
+  }
 
-  let pMin = Math.max(0, Math.expm1(alpha * kMinLoc + (1 - alpha) * kMinSp));
-  let pMax = Math.max(0, Math.expm1(alpha * kMaxLoc + (1 - alpha) * kMaxSp));
+  let pMin = Math.max(0, Math.expm1(kMin));
+  let pMax = Math.max(0, Math.expm1(kMax));
 
   if (model.gbrWeight > 0 && model.gbrMax && model.gbrMin) {
     const gMin = Math.max(0, Math.expm1(evalGbr(model.gbrMin, rawVec)));
@@ -308,8 +314,12 @@ function predictSingleMaxV2(rawVec, model) {
   const bw = model.bw;
   const alpha = model.alpha;
   const kMaxLoc = rbfPredictOne(zq, k.locZ, k.locMax, bw);
-  const kMaxSp = rbfPredictOne(zq, k.spZ, k.spMax, bw * 1.1);
-  let pMax = Math.max(0, Math.expm1(alpha * kMaxLoc + (1 - alpha) * kMaxSp));
+  let kMax = kMaxLoc;
+  if (alpha < 0.999 && k.spZ?.length) {
+    const kMaxSp = rbfPredictOne(zq, k.spZ, k.spMax, bw * 1.1);
+    kMax = alpha * kMaxLoc + (1 - alpha) * kMaxSp;
+  }
+  let pMax = Math.max(0, Math.expm1(kMax));
   if (model.gbrWeight > 0 && model.gbrMax) {
     const gMax = Math.max(0, Math.expm1(evalGbr(model.gbrMax, rawVec)));
     pMax = (1 - model.gbrWeight) * pMax + model.gbrWeight * gMax;
@@ -317,36 +327,9 @@ function predictSingleMaxV2(rawVec, model) {
   return clamp(pMax, 0, model.ceilingMax);
 }
 
-function getFastAggregateModels(payload) {
-  if (payload._fastModels) return payload._fastModels;
-  const all = payload.aggregate?.memberModels || [];
-  if (all.length <= 16) {
-    payload._fastModels = all;
-    return all;
-  }
-  // Deterministically pick 16 evenly spaced ship models for fast heatmap rendering
-  const picked = [];
-  const step = all.length / 16;
-  for (let i = 0; i < 16; i += 1) {
-    picked.push(all[Math.floor(i * step)]);
-  }
-  payload._fastModels = picked;
-  return picked;
-}
-
 function predictPayloadMaxFast(raw, payload) {
   const vec = buildRawVec(raw.airTemp, raw.seaTemp, raw.moonAge, raw.dayOfYear, raw.seaTempDelta7 || 0);
-  let pMax;
-  if (payload.scope?.mode === "aggregate" && payload.aggregate?.memberModels?.length) {
-    const models = getFastAggregateModels(payload);
-    let sMax = 0;
-    for (let i = 0; i < models.length; i += 1) {
-      sMax += predictSingleMaxV2(vec, models[i]);
-    }
-    pMax = sMax / models.length;
-  } else {
-    pMax = predictSingleMaxV2(vec, payload.model);
-  }
+  const pMax = predictSingleMaxV2(vec, payload.model);
   const doyIdx = clamp(Math.round(raw.dayOfYear), 1, 365) - 1;
   const activity = payload.seasonActivity?.[doyIdx] ?? 1.0;
   return pMax * activity;
@@ -378,25 +361,12 @@ function estimateXDayProb(predictedMax, xDayModel) {
 
 function predictPayloadV2(raw, payload) {
   const vec = buildRawVec(raw.airTemp, raw.seaTemp, raw.moonAge, raw.dayOfYear, raw.seaTempDelta7 || 0);
-  let pred;
-  if (payload.scope?.mode === "aggregate" && payload.aggregate?.memberModels?.length) {
-    const models = payload.aggregate.memberModels;
-    let sMin = 0;
-    let sMax = 0;
-    for (let i = 0; i < models.length; i += 1) {
-      const r = predictSingleV2(vec, models[i]);
-      sMin += r.predictedMin;
-      sMax += r.predictedMax;
-    }
-    pred = { predictedMin: sMin / models.length, predictedMax: sMax / models.length };
-  } else {
-    pred = predictSingleV2(vec, payload.model);
-  }
+  const base = predictSingleV2(vec, payload.model);
   const doyIdx = clamp(Math.round(raw.dayOfYear), 1, 365) - 1;
   const activity = payload.seasonActivity?.[doyIdx] ?? 1.0;
-  pred = {
-    predictedMin: pred.predictedMin * activity,
-    predictedMax: pred.predictedMax * activity,
+  const pred = {
+    predictedMin: base.predictedMin * activity,
+    predictedMax: base.predictedMax * activity,
   };
   const prob = estimateXDayProb(pred.predictedMax, payload.xDayModel);
   return { ...pred, probability: prob };

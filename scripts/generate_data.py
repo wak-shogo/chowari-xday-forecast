@@ -224,6 +224,7 @@ _FETCH_STATE = {
     "proxy_cursor": 0,
     "cache_dir": None,
     "use_cache": True,
+    "cache_only": False,
     "last_scrape_ts": 0.0,
 }
 
@@ -238,6 +239,7 @@ def parse_args():
     parser.add_argument("--sleep-max", type=float, default=2.2)
     parser.add_argument("--proxy-list-url", type=str, default=os.environ.get("CHOWARI_PROXY_LIST_URL"))
     parser.add_argument("--no-cache", action="store_true")
+    parser.add_argument("--cache-only", action="store_true")
     return parser.parse_args()
 
 
@@ -245,6 +247,7 @@ def configure_fetcher(args, today):
     _FETCH_STATE["sleep_min"] = max(0.0, args.sleep_min)
     _FETCH_STATE["sleep_max"] = max(_FETCH_STATE["sleep_min"], args.sleep_max)
     _FETCH_STATE["use_cache"] = not args.no_cache
+    _FETCH_STATE["cache_only"] = bool(args.cache_only)
     if _FETCH_STATE["use_cache"]:
         cache_dir = ROOT / ".cache" / "http" / today.isoformat()
         cache_dir.mkdir(parents=True, exist_ok=True)
@@ -306,6 +309,9 @@ def fetch_text(url, params=None):
                 text = prev_cache.read_text(encoding="utf-8")
                 cache_path.write_text(text, encoding="utf-8")
                 return text
+
+    if _FETCH_STATE.get("cache_only"):
+        raise RuntimeError(f"cache miss (cache-only mode): {url}")
 
     host = urllib.parse.urlparse(url).netloc.lower()
     use_proxy = (host == "www.chowari.jp") and bool(_FETCH_STATE["proxies"])
