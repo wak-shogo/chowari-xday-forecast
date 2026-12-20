@@ -1,4 +1,4 @@
-const APP_VERSION = "20261220-v8";
+const APP_VERSION = "20261220-v9";
 const SYNODIC_MONTH = 29.53058867;
 const YEAR_CYCLE_DAYS = 365.2425;
 const REFERENCE_NEW_MOON = Date.UTC(2000, 0, 6, 18, 14);
@@ -14,6 +14,9 @@ const state = {
   currentPayload: null,
   surfaceGeom: null,
   lastCrosshair: null,
+  bgCanvas: null,
+  bgKey: null,
+  rafPending: false,
   baseYear: new Date().getFullYear(),
 };
 
@@ -215,7 +218,38 @@ function evalGbr(gbr, x) {
   return acc;
 }
 
-function rbfPredict(zq, Zt, yt, bw) {
+function rbfPredictPair(zq, Zt, yMin, yMax, bw) {
+  const inv = 0.5 / (bw * bw);
+  let wsum = 0;
+  let sMin = 0;
+  let sMax = 0;
+  const d = zq.length;
+  for (let i = 0; i < Zt.length; i += 1) {
+    const row = Zt[i];
+    let dist2 = 0;
+    for (let j = 0; j < d; j += 1) {
+      const diff = zq[j] - row[j];
+      dist2 += diff * diff;
+    }
+    const w = Math.exp(-dist2 * inv);
+    wsum += w;
+    sMin += w * yMin[i];
+    sMax += w * yMax[i];
+  }
+  if (wsum <= 1e-12) {
+    let m0 = 0;
+    let m1 = 0;
+    for (let i = 0; i < yMin.length; i += 1) {
+      m0 += yMin[i];
+      m1 += yMax[i];
+    }
+    const n = yMin.length || 1;
+    return [m0 / n, m1 / n];
+  }
+  return [sMin / wsum, sMax / wsum];
+}
+
+function rbfPredictOne(zq, Zt, yt, bw) {
   const inv = 0.5 / (bw * bw);
   let wsum = 0;
   let ysum = 0;
@@ -247,10 +281,8 @@ function predictSingleV2(rawVec, model) {
   const k = model.kernel;
   const bw = model.bw;
   const alpha = model.alpha;
-  const kMinLoc = rbfPredict(zq, k.locZ, k.locMin, bw);
-  const kMaxLoc = rbfPredict(zq, k.locZ, k.locMax, bw);
-  const kMinSp = rbfPredict(zq, k.spZ, k.spMin, bw * 1.1);
-  const kMaxSp = rbfPredict(zq, k.spZ, k.spMax, bw * 1.1);
+  const [kMinLoc, kMaxLoc] = rbfPredictPair(zq, k.locZ, k.locMin, k.locMax, bw);
+  const [kMinSp, kMaxSp] = rbfPredictPair(zq, k.spZ, k.spMin, k.spMax, bw * 1.1);
 
   let pMin = Math.max(0, Math.expm1(alpha * kMinLoc + (1 - alpha) * kMinSp));
   let pMax = Math.max(0, Math.expm1(alpha * kMaxLoc + (1 - alpha) * kMaxSp));
@@ -265,6 +297,59 @@ function predictSingleV2(rawVec, model) {
   pMax = clamp(pMax, 0, model.ceilingMax);
   pMin = Math.min(pMin, pMax);
   return { predictedMin: pMin, predictedMax: pMax };
+}
+
+function predictSingleMaxV2(rawVec, model) {
+  const zq = new Array(rawVec.length);
+  for (let i = 0; i < rawVec.length; i += 1) {
+    zq[i] = ((rawVec[i] - model.mu[i]) / model.sd[i]) * model.weights[i];
+  }
+  const k = model.kernel;
+  const bw = model.bw;
+  const alpha = model.alpha;
+  const kMaxLoc = rbfPredictOne(zq, k.locZ, k.locMax, bw);
+  const kMaxSp = rbfPredictOne(zq, k.spZ, k.spMax, bw * 1.1);
+  let pMax = Math.max(0, Math.expm1(alpha * kMaxLoc + (1 - alpha) * kMaxSp));
+  if (model.gbrWeight > 0 && model.gbrMax) {
+    const gMax = Math.max(0, Math.expm1(evalGbr(model.gbrMax, rawVec)));
+    pMax = (1 - model.gbrWeight) * pMax + model.gbrWeight * gMax;
+  }
+  return clamp(pMax, 0, model.ceilingMax);
+}
+
+function getFastAggregateModels(payload) {
+  if (payload._fastModels) return payload._fastModels;
+  const all = payload.aggregate?.memberModels || [];
+  if (all.length <= 16) {
+    payload._fastModels = all;
+    return all;
+  }
+  // Deterministically pick 16 evenly spaced ship models for fast heatmap rendering
+  const picked = [];
+  const step = all.length / 16;
+  for (let i = 0; i < 16; i += 1) {
+    picked.push(all[Math.floor(i * step)]);
+  }
+  payload._fastModels = picked;
+  return picked;
+}
+
+function predictPayloadMaxFast(raw, payload) {
+  const vec = buildRawVec(raw.airTemp, raw.seaTemp, raw.moonAge, raw.dayOfYear, raw.seaTempDelta7 || 0);
+  let pMax;
+  if (payload.scope?.mode === "aggregate" && payload.aggregate?.memberModels?.length) {
+    const models = getFastAggregateModels(payload);
+    let sMax = 0;
+    for (let i = 0; i < models.length; i += 1) {
+      sMax += predictSingleMaxV2(vec, models[i]);
+    }
+    pMax = sMax / models.length;
+  } else {
+    pMax = predictSingleMaxV2(vec, payload.model);
+  }
+  const doyIdx = clamp(Math.round(raw.dayOfYear), 1, 365) - 1;
+  const activity = payload.seasonActivity?.[doyIdx] ?? 1.0;
+  return pMax * activity;
 }
 
 function normalCdf(x) {
@@ -320,15 +405,20 @@ function predictPayloadV2(raw, payload) {
 function bestMoonForSeason(payload, dayOfYear, seaTemp, airTemp, seaTempDelta7) {
   let bestMoon = 0;
   let bestVal = -Infinity;
-  for (let step = 0; step <= 59; step += 1) {
-    const moonAge = step * 0.5;
-    const res = predictPayloadV2(
-      { dayOfYear, seaTemp, airTemp, moonAge, seaTempDelta7 },
-      payload
-    );
-    if (res.predictedMax > bestVal) {
-      bestVal = res.predictedMax;
-      bestMoon = moonAge;
+  // Coarse 1.0-day sweep + 0.5-day local refinement around best
+  for (let m = 0; m <= 29; m += 1) {
+    const val = predictPayloadMaxFast({ dayOfYear, seaTemp, airTemp, moonAge: m, seaTempDelta7 }, payload);
+    if (val > bestVal) {
+      bestVal = val;
+      bestMoon = m;
+    }
+  }
+  for (const delta of [-0.5, 0.5]) {
+    const m = clamp(bestMoon + delta, 0, 29.5);
+    const val = predictPayloadMaxFast({ dayOfYear, seaTemp, airTemp, moonAge: m, seaTempDelta7 }, payload);
+    if (val > bestVal) {
+      bestVal = val;
+      bestMoon = m;
     }
   }
   return bestMoon;
@@ -456,11 +546,11 @@ function getAnnualColorScale(payload) {
     }
   }
 
-  // Sample 12 months x 5 sea temps x 8 moon ages across the year
-  const seaSteps = 5;
-  const moonSteps = 8;
-  for (let m = 0; m < 12; m += 1) {
-    const doy = Math.round(15 + m * 30.4);
+  // Fast sample: 6 months x 3 sea temps x 4 moon ages using predictPayloadMaxFast
+  const seaSteps = 3;
+  const moonSteps = 4;
+  for (let m = 0; m < 6; m += 1) {
+    const doy = Math.round(20 + m * 60.8);
     const season = seasonDefaultsForDayOfYear(payload, doy);
     const airTemp = season ? season.airTemp : fr.airTemp.default;
     const delta7 = season ? season.seaTempDelta7 : (fr.seaTempDelta7?.default ?? 0);
@@ -468,12 +558,12 @@ function getAnnualColorScale(payload) {
       const seaTemp = seaMin + (si / (seaSteps - 1)) * (seaMax - seaMin);
       for (let mi = 0; mi < moonSteps; mi += 1) {
         const moonAge = (mi / moonSteps) * SYNODIC_MONTH;
-        const res = predictPayloadV2(
+        const v = predictPayloadMaxFast(
           { airTemp, seaTemp, moonAge, dayOfYear: doy, seaTempDelta7: delta7 },
           payload
         );
-        if (res.predictedMax < sMin) sMin = res.predictedMax;
-        if (res.predictedMax > sMax) sMax = res.predictedMax;
+        if (v < sMin) sMin = v;
+        if (v > sMax) sMax = v;
       }
     }
   }
@@ -487,15 +577,12 @@ function getAnnualColorScale(payload) {
   return scale;
 }
 
-/* ==================== Heatmap Renderer ==================== */
+/* ==================== Heatmap Renderer (Cached Background + Instant Crosshair) ==================== */
 function drawSurfaceMap(payload, inputs) {
   const canvas = $("surfaceMap");
   const ctx = canvas.getContext("2d");
   const W = canvas.width;
   const H = canvas.height;
-  ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = "#0b2239";
-  ctx.fillRect(0, 0, W, H);
 
   const fr = payload.featureRanges;
   const seaMin = fr.seaTemp.min;
@@ -507,117 +594,131 @@ function drawSurfaceMap(payload, inputs) {
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
 
-  const cols = 30;
-  const rows = 20;
-  const cw = plotW / cols;
-  const ch = plotH / rows;
+  // Cache key depends ONLY on payload + (dayOfYear, airTemp, seaTempDelta7)
+  // Moving moonSlider or seaSlider reuses the cached heatmap background instantly (< 1ms)
+  const bgKey = `${payload.scope?.mode || "ship"}|${payload.ship?.id || "agg"}|${payload.species.id}|${inputs.dayOfYear}|${inputs.airTemp.toFixed(1)}|${inputs.seaTempDelta7.toFixed(1)}`;
 
-  const { min: gMin, max: gMax } = getAnnualColorScale(payload);
-  const grid = [];
+  if (!state.bgCanvas) {
+    state.bgCanvas = document.createElement("canvas");
+    state.bgCanvas.width = W;
+    state.bgCanvas.height = H;
+  }
 
-  for (let r = 0; r < rows; r += 1) {
-    const sea = seaMin + ((r + 0.5) / rows) * (seaMax - seaMin);
-    const rowVals = [];
-    for (let c = 0; c < cols; c += 1) {
-      const moon = ((c + 0.5) / cols) * SYNODIC_MONTH;
-      const res = predictPayloadV2(
-        {
-          airTemp: inputs.airTemp,
-          seaTemp: sea,
-          moonAge: moon,
-          dayOfYear: inputs.dayOfYear,
-          seaTempDelta7: inputs.seaTempDelta7,
-        },
-        payload
-      );
-      rowVals.push(res.predictedMax);
+  if (state.bgKey !== bgKey) {
+    const bctx = state.bgCanvas.getContext("2d");
+    bctx.clearRect(0, 0, W, H);
+    bctx.fillStyle = "#0b2239";
+    bctx.fillRect(0, 0, W, H);
+
+    const cols = 18;
+    const rows = 12;
+    const cw = plotW / cols;
+    const ch = plotH / rows;
+
+    const { min: gMin, max: gMax } = getAnnualColorScale(payload);
+    const span = Math.max(0.1, gMax - gMin);
+
+    for (let r = 0; r < rows; r += 1) {
+      const sea = seaMin + ((r + 0.5) / rows) * (seaMax - seaMin);
+      const y = padT + (rows - 1 - r) * ch;
+      for (let c = 0; c < cols; c += 1) {
+        const moon = ((c + 0.5) / cols) * SYNODIC_MONTH;
+        const val = predictPayloadMaxFast(
+          {
+            airTemp: inputs.airTemp,
+            seaTemp: sea,
+            moonAge: moon,
+            dayOfYear: inputs.dayOfYear,
+            seaTempDelta7: inputs.seaTempDelta7,
+          },
+          payload
+        );
+        const ratio = (val - gMin) / span;
+        bctx.fillStyle = heatColor(ratio);
+        bctx.fillRect(padL + c * cw, y, Math.ceil(cw + 0.5), Math.ceil(ch + 0.5));
+      }
     }
-    grid.push(rowVals);
-  }
 
-  const span = Math.max(0.1, gMax - gMin);
-  for (let r = 0; r < rows; r += 1) {
-    const y = padT + (rows - 1 - r) * ch;
-    for (let c = 0; c < cols; c += 1) {
-      const ratio = (grid[r][c] - gMin) / span;
-      ctx.fillStyle = heatColor(ratio);
-      ctx.fillRect(padL + c * cw, y, Math.ceil(cw + 0.5), Math.ceil(ch + 0.5));
+    // Colorbar
+    const barX = W - padR + 14;
+    const barW = 16;
+    for (let i = 0; i < plotH; i += 2) {
+      const ratio = 1 - i / plotH;
+      bctx.fillStyle = heatColor(ratio);
+      bctx.fillRect(barX, padT + i, barW, 2.5);
     }
+    bctx.fillStyle = "#e2e8f0";
+    bctx.font = "bold 18px sans-serif";
+    bctx.textAlign = "left";
+    bctx.textBaseline = "middle";
+    bctx.fillText(fmtNum(gMax, payload.species.unit), barX + barW + 8, padT + 10);
+    bctx.fillText(fmtNum((gMax + gMin) / 2, payload.species.unit), barX + barW + 8, padT + plotH / 2);
+    bctx.fillText(fmtNum(gMin, payload.species.unit), barX + barW + 8, padT + plotH - 10);
+
+    // Horizontal dashed line for normal sea temp at selected dayOfYear
+    const season = seasonDefaultsForDayOfYear(payload, inputs.dayOfYear);
+    const normalSea = season ? season.seaTemp : null;
+    if (normalSea != null && normalSea >= seaMin && normalSea <= seaMax) {
+      const ratioY = (normalSea - seaMin) / Math.max(0.1, seaMax - seaMin);
+      const yNorm = padT + (1 - ratioY) * plotH;
+      bctx.save();
+      bctx.strokeStyle = "rgba(125, 211, 252, 0.96)";
+      bctx.lineWidth = 2.6;
+      bctx.setLineDash([8, 6]);
+      bctx.beginPath();
+      bctx.moveTo(padL, yNorm);
+      bctx.lineTo(padL + plotW, yNorm);
+      bctx.stroke();
+      bctx.setLineDash([]);
+
+      const label = `平年 ${normalSea.toFixed(1)}℃`;
+      bctx.font = "bold 18px sans-serif";
+      const tw = bctx.measureText(label).width + 18;
+      const ly = clamp(yNorm - 32, padT + 6, padT + plotH - 32);
+      bctx.fillStyle = "rgba(11, 34, 57, 0.88)";
+      bctx.fillRect(padL + 8, ly, tw, 28);
+      bctx.strokeStyle = "rgba(125, 211, 252, 0.78)";
+      bctx.lineWidth = 1.4;
+      bctx.strokeRect(padL + 8, ly, tw, 28);
+      bctx.fillStyle = "#e0f2fe";
+      bctx.textAlign = "left";
+      bctx.textBaseline = "middle";
+      bctx.fillText(label, padL + 17, ly + 14);
+      bctx.restore();
+    }
+
+    // Y-axis ticks
+    bctx.fillStyle = "#cbd5e1";
+    bctx.font = "bold 18px sans-serif";
+    bctx.textAlign = "right";
+    bctx.textBaseline = "middle";
+    for (let i = 0; i <= 4; i += 1) {
+      const sea = seaMin + (i / 4) * (seaMax - seaMin);
+      const y = padT + (1 - i / 4) * plotH;
+      bctx.fillText(`${sea.toFixed(1)}℃`, padL - 10, y);
+    }
+
+    // X-axis ticks
+    bctx.textAlign = "center";
+    bctx.textBaseline = "top";
+    const moonTicks = [
+      [0, "0 新月"],
+      [7.4, "7.4 上弦"],
+      [14.8, "14.8 満月"],
+      [22.1, "22.1 下弦"],
+      [29.5, "29.5"],
+    ];
+    for (const [m, label] of moonTicks) {
+      const x = padL + (m / SYNODIC_MONTH) * plotW;
+      bctx.fillText(label, x, padT + plotH + 12);
+    }
+
+    state.bgKey = bgKey;
   }
 
-  // Colorbar
-  const barX = W - padR + 14;
-  const barW = 16;
-  for (let i = 0; i < plotH; i += 2) {
-    const ratio = 1 - i / plotH;
-    ctx.fillStyle = heatColor(ratio);
-    ctx.fillRect(barX, padT + i, barW, 2.5);
-  }
-  ctx.fillStyle = "#e2e8f0";
-  ctx.font = "bold 18px sans-serif";
-  ctx.textAlign = "left";
-  ctx.textBaseline = "middle";
-  ctx.fillText(fmtNum(gMax, payload.species.unit), barX + barW + 8, padT + 10);
-  ctx.fillText(fmtNum((gMax + gMin) / 2, payload.species.unit), barX + barW + 8, padT + plotH / 2);
-  ctx.fillText(fmtNum(gMin, payload.species.unit), barX + barW + 8, padT + plotH - 10);
-
-  // Horizontal dashed line for normal sea temp at selected dayOfYear
-  const season = seasonDefaultsForDayOfYear(payload, inputs.dayOfYear);
-  const normalSea = season ? season.seaTemp : null;
-  if (normalSea != null && normalSea >= seaMin && normalSea <= seaMax) {
-    const ratioY = (normalSea - seaMin) / Math.max(0.1, seaMax - seaMin);
-    const yNorm = padT + (1 - ratioY) * plotH;
-    ctx.save();
-    ctx.strokeStyle = "rgba(125, 211, 252, 0.96)";
-    ctx.lineWidth = 2.6;
-    ctx.setLineDash([8, 6]);
-    ctx.beginPath();
-    ctx.moveTo(padL, yNorm);
-    ctx.lineTo(padL + plotW, yNorm);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    const label = `平年 ${normalSea.toFixed(1)}℃`;
-    ctx.font = "bold 18px sans-serif";
-    const tw = ctx.measureText(label).width + 18;
-    const ly = clamp(yNorm - 32, padT + 6, padT + plotH - 32);
-    ctx.fillStyle = "rgba(11, 34, 57, 0.88)";
-    ctx.fillRect(padL + 8, ly, tw, 28);
-    ctx.strokeStyle = "rgba(125, 211, 252, 0.78)";
-    ctx.lineWidth = 1.4;
-    ctx.strokeRect(padL + 8, ly, tw, 28);
-    ctx.fillStyle = "#e0f2fe";
-    ctx.textAlign = "left";
-    ctx.textBaseline = "middle";
-    ctx.fillText(label, padL + 17, ly + 14);
-    ctx.restore();
-  }
-
-  // Y-axis ticks
-  ctx.fillStyle = "#cbd5e1";
-  ctx.font = "bold 18px sans-serif";
-  ctx.textAlign = "right";
-  ctx.textBaseline = "middle";
-  for (let i = 0; i <= 4; i += 1) {
-    const sea = seaMin + (i / 4) * (seaMax - seaMin);
-    const y = padT + (1 - i / 4) * plotH;
-    ctx.fillText(`${sea.toFixed(1)}℃`, padL - 10, y);
-  }
-
-  // X-axis ticks
-  ctx.textAlign = "center";
-  ctx.textBaseline = "top";
-  const moonTicks = [
-    [0, "0 新月"],
-    [7.4, "7.4 上弦"],
-    [14.8, "14.8 満月"],
-    [22.1, "22.1 下弦"],
-    [29.5, "29.5"],
-  ];
-  for (const [m, label] of moonTicks) {
-    const x = padL + (m / SYNODIC_MONTH) * plotW;
-    ctx.fillText(label, x, padT + plotH + 12);
-  }
+  // Blit cached heatmap background
+  ctx.clearRect(0, 0, W, H);
+  ctx.drawImage(state.bgCanvas, 0, 0);
 
   // Crosshair
   const cx = padL + clamp(inputs.moonAge / SYNODIC_MONTH, 0, 1) * plotW;
@@ -853,16 +954,28 @@ function bindEvents() {
     syncUrl();
   });
 
+  let pendingYearUpdate = false;
+  const scheduleUpdate = (isYearChange) => {
+    if (isYearChange) pendingYearUpdate = true;
+    if (state.rafPending) return;
+    state.rafPending = true;
+    requestAnimationFrame(() => {
+      state.rafPending = false;
+      if (!state.currentPayload) return;
+      if (pendingYearUpdate) {
+        pendingYearUpdate = false;
+        applyBestMoonForSelectedSeason(state.currentPayload);
+      }
+      updateSimulator();
+    });
+  };
+
   // Moving season slider auto-applies normal sea temp & best-catching moon age for that season
-  $("yearSlider").addEventListener("input", () => {
-    if (!state.currentPayload) return;
-    applyBestMoonForSelectedSeason(state.currentPayload);
-    updateSimulator();
-  });
+  $("yearSlider").addEventListener("input", () => scheduleUpdate(true));
 
   // Individual sliders update independently
   ["moonSlider", "seaSlider", "airSlider", "deltaSlider"].forEach((id) => {
-    $(id).addEventListener("input", () => updateSimulator());
+    $(id).addEventListener("input", () => scheduleUpdate(false));
   });
 
   $("resetTodayBtn").addEventListener("click", () => {
